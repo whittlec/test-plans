@@ -311,6 +311,142 @@ Feature: Generate a test plan from Gherkin feature files
     Then generation fails with an error
     And the error message mentions "No features match the tag filter."
 
+  Scenario: Filter scenarios by tag expression with and and not
+    Given a feature file "expressions.feature" with content:
+      """
+      Feature: Expressions
+        @smoke @fast
+        Scenario: Fast smoke
+          Given fast step
+
+        @smoke @slow
+        Scenario: Slow smoke
+          Given slow smoke step
+
+        @smoke
+        Scenario: Plain smoke
+          Given plain smoke step
+
+        @fast
+        Scenario: Fast only
+          Given fast only step
+
+        @slow
+        Scenario: Slow only
+          Given slow only step
+      """
+    When I generate a test plan in "markdown" format including tags "smoke and not slow" and excluding tags ""
+    Then the test plan contains "### Fast smoke"
+    And the test plan contains "### Plain smoke"
+    And the test plan does not contain "Slow smoke"
+    And the test plan does not contain "Fast only"
+    And the test plan does not contain "Slow only"
+
+  Scenario: Filter scenarios by tag expression with or and parentheses
+    Given a feature file "expressions.feature" with content:
+      """
+      Feature: Expressions
+        @smoke @fast
+        Scenario: Fast smoke
+          Given fast step
+
+        @smoke @slow
+        Scenario: Slow smoke
+          Given slow smoke step
+
+        @smoke
+        Scenario: Plain smoke
+          Given plain smoke step
+
+        @fast
+        Scenario: Fast only
+          Given fast only step
+
+        @slow
+        Scenario: Slow only
+          Given slow only step
+      """
+    When I generate a test plan in "markdown" format including tags "(smoke or fast) and not slow" and excluding tags ""
+    Then the test plan contains "### Fast smoke"
+    And the test plan contains "### Plain smoke"
+    And the test plan contains "### Fast only"
+    And the test plan does not contain "Slow smoke"
+    And the test plan does not contain "Slow only"
+
+  Scenario: Filter scenarios by exclude tag expression
+    Given a feature file "expressions.feature" with content:
+      """
+      Feature: Expressions
+        @smoke @slow
+        Scenario: Slow smoke
+          Given slow smoke step
+
+        @slow
+        Scenario: Slow only
+          Given slow only step
+
+        @wip
+        Scenario: Wip scenario
+          Given wip step
+
+        Scenario: Plain scenario
+          Given plain step
+      """
+    When I generate a test plan in "markdown" format including tags "" and excluding tags "slow or wip"
+    Then the test plan contains "### Plain scenario"
+    And the test plan does not contain "Slow smoke"
+    And the test plan does not contain "Slow only"
+    And the test plan does not contain "Wip scenario"
+
+  Scenario: Apply tag expressions to inherited feature tags
+    Given a feature file "tagged.feature" with content:
+      """
+      @smoke
+      Feature: Tagged feature
+        @slow
+        Scenario: Slow tagged
+          Given slow step
+
+        Scenario: Plain tagged
+          Given plain step
+      """
+    When I generate a test plan in "markdown" format including tags "smoke and not slow" and excluding tags ""
+    Then the test plan contains "## Tagged feature"
+    And the test plan contains "### Plain tagged"
+    And the test plan does not contain "Slow tagged"
+
+  Scenario: Accept comma-separated tags in a tag expression
+    Given a feature file "commas.feature" with content:
+      """
+      Feature: Commas
+        @smoke
+        Scenario: Smoke
+          Given smoke step
+
+        @slow
+        Scenario: Slow
+          Given slow step
+
+        @other
+        Scenario: Other
+          Given other step
+      """
+    When I generate a test plan in "markdown" format including tags "smoke, slow" and excluding tags ""
+    Then the test plan contains "### Smoke"
+    And the test plan contains "### Slow"
+    And the test plan does not contain "### Other"
+
+  Scenario: Reject an invalid tag expression
+    Given a feature file "login.feature" with content:
+      """
+      Feature: Login
+        Scenario: Valid login
+          Given the system is running
+      """
+    When I try to generate a test plan in "markdown" format including tags "smoke and" and excluding tags ""
+    Then an error is reported
+    And the error message mentions "Invalid tag expression"
+
   Scenario: Use a custom document title
     Given a feature file "login.feature" with content:
       """

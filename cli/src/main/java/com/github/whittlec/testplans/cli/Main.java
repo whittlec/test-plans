@@ -32,7 +32,7 @@ public final class Main {
     static int run(String[] args, PrintStream out, PrintStream err) {
         List<Path> inputs = new ArrayList<>();
         String output = null;
-        OutputFormat format = OutputFormat.MARKDOWN;
+        List<OutputFormat> formats = new ArrayList<>();
         OutputFormat sourceFormat = OutputFormat.MARKDOWN;
         String title = TestPlanGenerator.DEFAULT_TITLE;
         boolean perFeature = false;
@@ -63,7 +63,8 @@ public final class Main {
                         break;
                     case "-f":
                     case "--format":
-                        format = OutputFormat.parse(value != null ? value : nextValue(args, ++i, arg));
+                        formats.addAll(OutputFormat.parseList(
+                                value != null ? value : nextValue(args, ++i, arg)));
                         break;
                     case "-s":
                     case "--source-format":
@@ -95,6 +96,9 @@ public final class Main {
             if (inputs.isEmpty()) {
                 inputs.add(Paths.get("."));
             }
+            if (formats.isEmpty()) {
+                formats.add(OutputFormat.MARKDOWN);
+            }
 
             List<Path> features = new ArrayList<>();
             for (Path input : inputs) {
@@ -112,11 +116,28 @@ public final class Main {
                     throw new IllegalArgumentException(
                             "Per-feature output requires an output directory (-o).");
                 }
-                generator.writePerFeature(features, format, sourceFormat, Paths.get(output),
-                        tagFilter);
+                for (OutputFormat format : formats) {
+                    generator.writePerFeature(features, format, sourceFormat,
+                            Paths.get(output), tagFilter);
+                }
                 return 0;
             }
 
+            if (formats.size() > 1) {
+                if (output == null) {
+                    throw new IllegalArgumentException(
+                            "Several formats require an output file (-o).");
+                }
+                String base = stripKnownExtension(output);
+                for (OutputFormat format : formats) {
+                    byte[] content = generator.generateBytes(features, format, title,
+                            sourceFormat, tagFilter);
+                    writeOutput(Paths.get(base + "." + format.getExtension()), content);
+                }
+                return 0;
+            }
+
+            OutputFormat format = formats.get(0);
             byte[] content = generator.generateBytes(features, format, title, sourceFormat,
                     tagFilter);
 
@@ -146,6 +167,17 @@ public final class Main {
         return sourceFormat;
     }
 
+    private static String stripKnownExtension(String path) {
+        String lower = path.toLowerCase(java.util.Locale.ROOT);
+        for (OutputFormat format : OutputFormat.values()) {
+            String suffix = "." + format.getExtension();
+            if (lower.endsWith(suffix)) {
+                return path.substring(0, path.length() - suffix.length());
+            }
+        }
+        return path;
+    }
+
     private static String nextValue(String[] args, int index, String option) {
         if (index >= args.length) {
             throw new IllegalArgumentException("Missing value for " + option);
@@ -168,13 +200,14 @@ public final class Main {
         stream.println();
         stream.println("Options:");
         stream.println("  -i, --input <path>          Feature file or directory (repeatable; default: .)");
-        stream.println("  -o, --output <file or dir>  Output file (default: standard output)");
-        stream.println("  -f, --format <format>       markdown, asciidoc, html or pdf (default: markdown)");
+        stream.println("  -o, --output <file or dir>  Output file, or base path for several formats");
+        stream.println("                              (default: standard output)");
+        stream.println("  -f, --format <format>       markdown, asciidoc, html or pdf; comma-separated list (default: markdown)");
         stream.println("  -s, --source-format <fmt>   Source for html or pdf: markdown or asciidoc (default: markdown)");
         stream.println("  -t, --title <title>         Document title (default: Test Plan)");
         stream.println("  -p, --per-feature           Write one file per feature into the output directory");
-        stream.println("  -I, --include-tags <tags>   Comma-separated tags to include (repeatable)");
-        stream.println("  -E, --exclude-tags <tags>   Comma-separated tags to exclude (repeatable)");
+        stream.println("  -I, --include-tags <expr>   Tag expression to include (repeatable)");
+        stream.println("  -E, --exclude-tags <expr>   Tag expression to exclude (repeatable)");
         stream.println("  -h, --help                  Show this help");
     }
 }

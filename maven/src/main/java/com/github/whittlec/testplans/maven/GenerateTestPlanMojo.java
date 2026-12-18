@@ -70,15 +70,17 @@ public class GenerateTestPlanMojo extends AbstractMojo {
     private boolean perFeature;
 
     /**
-     * Comma-separated Gherkin tags to include. Tags may be written with or
-     * without a leading @.
+     * Cucumber tag expression to include, for example {@code @smoke and not @slow}.
+     * Tags may be written with or without a leading @. A comma-separated list
+     * is treated as {@code or}.
      */
     @Parameter(property = "testPlans.includeTags")
     private String includeTags;
 
     /**
-     * Comma-separated Gherkin tags to exclude. Tags may be written with or
-     * without a leading @.
+     * Cucumber tag expression to exclude, for example {@code @wip or @slow}.
+     * Tags may be written with or without a leading @. A comma-separated list
+     * is treated as {@code or}.
      */
     @Parameter(property = "testPlans.excludeTags")
     private String excludeTags;

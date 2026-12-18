@@ -7,43 +7,44 @@ import io.cucumber.messages.types.Rule;
 import io.cucumber.messages.types.RuleChild;
 import io.cucumber.messages.types.Scenario;
 import io.cucumber.messages.types.Tag;
+import io.cucumber.tagexpressions.Expression;
+import io.cucumber.tagexpressions.TagExpressionException;
+import io.cucumber.tagexpressions.TagExpressionParser;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 /**
- * Selects features and scenarios by Gherkin tag. Tags can be written with or
- * without a leading {@code @}. When include tags are given, a scenario must have
- * at least one of them. Scenarios with an exclude tag are always removed. Tags
- * on a feature or rule apply to all scenarios in it.
+ * Selects features and scenarios by Gherkin tag. Include and exclude values are
+ * Cucumber tag expressions with {@code and}, {@code or}, {@code not} and
+ * parentheses. Tags can be written with or without a leading {@code @}, and a
+ * comma-separated list is treated as {@code or}. Tags on a feature or rule
+ * apply to all scenarios in it.
  */
 public final class TagFilter {
 
-    private final Set<String> includeTags;
-    private final Set<String> excludeTags;
+    private final List<Expression> includeExpressions;
+    private final List<Expression> excludeExpressions;
 
-    private TagFilter(Set<String> includeTags, Set<String> excludeTags) {
-        this.includeTags = includeTags;
-        this.excludeTags = excludeTags;
+    private TagFilter(List<Expression> includeExpressions,
+                      List<Expression> excludeExpressions) {
+        this.includeExpressions = includeExpressions;
+        this.excludeExpressions = excludeExpressions;
     }
 
     public static TagFilter of(String includeTags, String excludeTags) {
-        return of(split(includeTags), split(excludeTags));
+        return of(Collections.singletonList(includeTags), Collections.singletonList(excludeTags));
     }
 
     public static TagFilter of(Collection<String> includeTags, Collection<String> excludeTags) {
-        return new TagFilter(parseTags(includeTags != null
-                        ? includeTags : Collections.<String>emptyList()),
-                parseTags(excludeTags != null ? excludeTags : Collections.<String>emptyList()));
+        return new TagFilter(parseExpressions(includeTags), parseExpressions(excludeTags));
     }
 
     public boolean isActive() {
-        return !includeTags.isEmpty() || !excludeTags.isEmpty();
+        return !includeExpressions.isEmpty() || !excludeExpressions.isEmpty();
     }
 
     Optional<GherkinDocument> filter(GherkinDocument document) {
@@ -56,9 +57,6 @@ public final class TagFilter {
         }
         Feature feature = featureOption.get();
         List<String> featureTags = tagNames(feature.getTags());
-        if (isExcluded(featureTags)) {
-            return Optional.empty();
-        }
 
         List<FeatureChild> keptChildren = new ArrayList<>();
         int keptScenarios = 0;
@@ -74,9 +72,6 @@ public final class TagFilter {
                 Rule rule = child.getRule().get();
                 List<String> ruleTags = new ArrayList<>(featureTags);
                 ruleTags.addAll(tagNames(rule.getTags()));
-                if (isExcluded(ruleTags)) {
-                    continue;
-                }
                 List<RuleChild> keptRuleChildren = new ArrayList<>();
                 int ruleScenarios = 0;
                 for (RuleChild ruleChild : rule.getChildren()) {
@@ -111,14 +106,18 @@ public final class TagFilter {
     private boolean matchesScenario(List<String> inheritedTags, Scenario scenario) {
         List<String> tags = new ArrayList<>(inheritedTags);
         tags.addAll(tagNames(scenario.getTags()));
+        return matches(tags);
+    }
+
+    private boolean matches(List<String> tags) {
         if (isExcluded(tags)) {
             return false;
         }
-        if (includeTags.isEmpty()) {
+        if (includeExpressions.isEmpty()) {
             return true;
         }
-        for (String tag : tags) {
-            if (includeTags.contains(tag)) {
+        for (Expression expression : includeExpressions) {
+            if (expression.evaluate(tags)) {
                 return true;
             }
         }
@@ -126,8 +125,8 @@ public final class TagFilter {
     }
 
     private boolean isExcluded(List<String> tags) {
-        for (String tag : tags) {
-            if (excludeTags.contains(tag)) {
+        for (Expression expression : excludeExpressions) {
+            if (expression.evaluate(tags)) {
                 return true;
             }
         }
@@ -138,43 +137,67 @@ public final class TagFilter {
         List<String> names = new ArrayList<>();
         if (tags != null) {
             for (Tag tag : tags) {
-                names.add(normalize(tag.getName()));
+                String name = tag.getName();
+                names.add(name.startsWith("@") ? name : "@" + name);
             }
         }
         return names;
     }
 
-    private static List<String> split(String value) {
-        List<String> values = new ArrayList<>();
-        if (value != null) {
-            for (String part : value.split(",")) {
-                values.add(part);
-            }
+    private static List<Expression> parseExpressions(Collection<String> values) {
+        List<Expression> expressions = new ArrayList<>();
+        if (values == null) {
+            return expressions;
         }
-        return values;
-    }
-
-    private static Set<String> parseTags(Collection<String> values) {
-        Set<String> tags = new LinkedHashSet<>();
         for (String value : values) {
             if (value == null) {
                 continue;
             }
-            for (String part : value.split(",")) {
-                String tag = normalize(part);
-                if (!tag.isEmpty()) {
-                    tags.add(tag);
-                }
+            String normalized = normalizeExpression(value);
+            if (normalized.isEmpty()) {
+                continue;
+            }
+            try {
+                expressions.add(TagExpressionParser.parse(normalized));
+            } catch (TagExpressionException e) {
+                throw new IllegalArgumentException(
+                        "Invalid tag expression '" + value + "': " + e.getMessage(), e);
             }
         }
-        return tags;
+        return expressions;
     }
 
-    private static String normalize(String tag) {
-        String value = tag.trim();
-        while (value.startsWith("@")) {
-            value = value.substring(1);
+    private static String normalizeExpression(String value) {
+        String input = value.replace(",", " or ").trim();
+        if (input.isEmpty()) {
+            return "";
         }
-        return value;
+        StringBuilder result = new StringBuilder();
+        int index = 0;
+        while (index < input.length()) {
+            char current = input.charAt(index);
+            if (Character.isWhitespace(current) || current == '(' || current == ')') {
+                result.append(current);
+                index++;
+                continue;
+            }
+            int start = index;
+            while (index < input.length()) {
+                char next = input.charAt(index);
+                if (Character.isWhitespace(next) || next == '(' || next == ')') {
+                    break;
+                }
+                index++;
+            }
+            String token = input.substring(start, index);
+            if (token.equals("and") || token.equals("or") || token.equals("not")) {
+                result.append(token);
+            } else if (token.startsWith("@")) {
+                result.append(token);
+            } else {
+                result.append('@').append(token);
+            }
+        }
+        return result.toString();
     }
 }

@@ -42,6 +42,7 @@ License text: `LICENSE` (Apache License 2.0).
 - `com.github.jnr:jnr-x86asm:1.0.2`
 - `io.cucumber:gherkin:26.2.0` (Copyright (c) Cucumber Ltd, Gaspar Nagy, Björn Rasmusson, Peter Sergeant)
 - `io.cucumber:messages:22.0.0` (Cucumber contributors)
+- `io.cucumber:tag-expressions:6.0.0` (Cucumber contributors)
 - `org.jruby.jcodings:jcodings:1.0.58`
 - `org.jruby.joni:joni:2.2.1`
 - `org.jsoup:jsoup:1.18.3` (Copyright (c) Jonathan Hedley)

@@ -67,13 +67,13 @@ Options:
 | Option | Description |
 | --- | --- |
 | `-i`, `--input <path>` | Feature file or directory. You can repeat it. The default is the current directory. |
-| `-o`, `--output <file or dir>` | Output file. With `--per-feature`, this is the output directory. The default is standard output. |
-| `-f`, `--format <format>` | `markdown`, `asciidoc`, `html` or `pdf`. The default is `markdown`. |
+| `-o`, `--output <file or dir>` | Output file. With `--per-feature`, this is the output directory. With several formats, this is the base path and the extension is added for each format. The default is standard output. |
+| `-f`, `--format <format>` | `markdown`, `asciidoc`, `html` or `pdf`, or a comma-separated list. You can repeat it. The default is `markdown`. |
 | `-s`, `--source-format <format>` | Source for `html` or `pdf`: `markdown` or `asciidoc`. The default is `markdown`. |
 | `-t`, `--title <title>` | Document title for combined output. The default is `Test Plan`. |
 | `-p`, `--per-feature` | Write one file per feature into the output directory. |
-| `-I`, `--include-tags <tags>` | Comma-separated Gherkin tags to include. You can repeat it. |
-| `-E`, `--exclude-tags <tags>` | Comma-separated Gherkin tags to exclude. You can repeat it. |
+| `-I`, `--include-tags <expression>` | Cucumber tag expression to include. You can repeat it. |
+| `-E`, `--exclude-tags <expression>` | Cucumber tag expression to exclude. You can repeat it. |
 | `-h`, `--help` | Show help. |
 
 Long options also accept the `--option=value` form.
@@ -88,6 +88,10 @@ java -jar cli/target/test-plans-cli-1.0-SNAPSHOT.jar \
 # PDF test plan from AsciiDoc
 java -jar cli/target/test-plans-cli-1.0-SNAPSHOT.jar \
   -i src/test/resources/features -f pdf -s asciidoc -o build/test-plan.pdf
+
+# Several formats in one run: writes build/test-plan.md and build/test-plan.pdf
+java -jar cli/target/test-plans-cli-1.0-SNAPSHOT.jar \
+  -i src/test/resources/features -f markdown,pdf -o build/test-plan
 
 # One Markdown file per feature
 java -jar cli/target/test-plans-cli-1.0-SNAPSHOT.jar \
@@ -158,8 +162,8 @@ Parameters:
 | `sourceFormat` | `testPlans.sourceFormat` | `markdown` | Source format for `html` and `pdf`: `markdown` or `asciidoc`. |
 | `title` | `testPlans.title` | Project name, then artifactId | Title for combined output. |
 | `perFeature` | `testPlans.perFeature` | `false` | Write one file per feature instead of one combined file. |
-| `includeTags` | `testPlans.includeTags` | | Comma-separated Gherkin tags to include. |
-| `excludeTags` | `testPlans.excludeTags` | | Comma-separated Gherkin tags to exclude. |
+| `includeTags` | `testPlans.includeTags` | | Cucumber tag expression to include. |
+| `excludeTags` | `testPlans.excludeTags` | | Cucumber tag expression to exclude. |
 | `skip` | `testPlans.skip` | `false` | Skip the generation. |
 
 Notes:
@@ -171,23 +175,28 @@ Notes:
 
 ## Filter by tag
 
-The CLI, the Maven plugin and `core` can include or exclude features and scenarios by Gherkin tag. Write tags with or without a leading `@`, and separate several tags with commas.
+The CLI, the Maven plugin and `core` can include or exclude features and scenarios by Gherkin tag. Include and exclude values are Cucumber tag expressions with `and`, `or`, `not` and parentheses. Write tags with or without a leading `@`. A comma-separated list is treated as `or`.
 
-- With include tags, a scenario is kept only when it has at least one include tag. Tags on a feature or rule apply to all scenarios in it.
-- Scenarios with an exclude tag are always removed, even when they also have an include tag.
+- With an include expression, a scenario is kept only when the expression is true for its tags. Tags on a feature or rule apply to all scenarios in it.
+- Scenarios that match an exclude expression are always removed, even when they also match the include expression.
 - A feature or rule with no kept scenarios is left out. With per-feature output, no file is written for it.
+- If an expression is invalid, generation fails with an error.
 - If no feature matches the filter, generation fails with an error.
 
 Examples:
 
 ```bash
-# Include only the smoke tag
+# Include scenarios with smoke and without slow
 java -jar cli/target/test-plans-cli-1.0-SNAPSHOT.jar \
-  -i src/test/resources/features -I smoke
+  -i src/test/resources/features -I "smoke and not slow"
 
-# Exclude the wip and slow tags
+# Exclude the wip and slow tags (comma-separated list)
 java -jar cli/target/test-plans-cli-1.0-SNAPSHOT.jar \
   -i src/test/resources/features -E wip,slow
+
+# Include scenarios matching a grouped expression
+java -jar cli/target/test-plans-cli-1.0-SNAPSHOT.jar \
+  -i src/test/resources/features -I "(smoke or fast) and not slow"
 ```
 
 ## Core library
@@ -230,7 +239,7 @@ generator.writePerFeature(features, format, OutputFormat.MARKDOWN,
         Paths.get("target/test-plans"));
 
 // Filter by tag
-TagFilter filter = TagFilter.of("smoke", "slow");
+TagFilter filter = TagFilter.of("smoke and not fast", "slow or wip");
 String filtered = generator.generate(features, format, "My Test Plan",
         OutputFormat.MARKDOWN, filter);
 ```

@@ -356,6 +356,106 @@ Feature: Generate test plans from the command line
     Then the exit code is 1
     And standard error contains "No features match the tag filter."
 
+  Scenario: Filter scenarios by tag expression
+    Given a feature file "expressions.feature" containing:
+      """
+      Feature: Expressions
+        @smoke @fast
+        Scenario: Fast smoke
+          Given fast step
+
+        @smoke @slow
+        Scenario: Slow smoke
+          Given slow smoke step
+
+        @slow
+        Scenario: Slow only
+          Given slow only step
+
+        @smoke
+        Scenario: Plain smoke
+          Given plain smoke step
+      """
+    When I run the CLI with arguments:
+      | -i | ${tmp}/expressions.feature |
+      | -I | smoke and not slow |
+    Then the exit code is 0
+    And standard output contains "### Fast smoke"
+    And standard output contains "### Plain smoke"
+    And standard output does not contain "Slow smoke"
+    And standard output does not contain "Slow only"
+
+  Scenario: Accept comma-separated tags in the CLI
+    Given a feature file "expressions.feature" containing:
+      """
+      Feature: Expressions
+        @smoke
+        Scenario: Smoke
+          Given smoke step
+
+        @slow
+        Scenario: Slow
+          Given slow step
+
+        @other
+        Scenario: Other
+          Given other step
+      """
+    When I run the CLI with arguments:
+      | -i | ${tmp}/expressions.feature |
+      | -I | smoke, slow |
+    Then the exit code is 0
+    And standard output contains "### Smoke"
+    And standard output contains "### Slow"
+    And standard output does not contain "### Other"
+
+  Scenario: Reject an invalid tag expression in the CLI
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -I | smoke and |
+    Then the exit code is 1
+    And standard error contains "Invalid tag expression"
+
+  Scenario: Write several formats in one CLI run
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -o | ${tmp}/plan.md |
+      | -f | markdown,html,pdf |
+    Then the exit code is 0
+    And the file "${tmp}/plan.md" starts with "# Test Plan"
+    And the file "${tmp}/plan.html" starts with "<!DOCTYPE html>"
+    And the file "${tmp}/plan.html" contains "<h1>Test Plan</h1>"
+    And the file "${tmp}/plan.pdf" starts with "%PDF-"
+    And the PDF file "${tmp}/plan.pdf" contains text "Login"
+    And the file "${tmp}/plan.md.md" does not exist
+
+  Scenario: Write several formats per feature in one CLI run
+    Given a feature file "extra.feature" containing:
+      """
+      Feature: Extra
+        Scenario: Extra scenario
+          Given an extra step
+      """
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -i | ${tmp}/extra.feature |
+      | -o | ${tmp}/plans |
+      | -f | markdown,html |
+      | -p | |
+    Then the exit code is 0
+    And the file "${tmp}/plans/login.md" starts with "# Login"
+    And the file "${tmp}/plans/login.html" starts with "<!DOCTYPE html>"
+    And the file "${tmp}/plans/login.html" contains "<h1>Login</h1>"
+    And the file "${tmp}/plans/extra.md" starts with "# Extra"
+    And the file "${tmp}/plans/extra.html" contains "<h1>Extra</h1>"
+
+  Scenario: Reject several formats without an output file
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -f | markdown,pdf |
+    Then the exit code is 1
+    And standard error contains "Several formats require an output file"
+
   Scenario: Report a write error for the output file
     When I run the CLI with arguments:
       | -i | ${tmp}/login.feature |

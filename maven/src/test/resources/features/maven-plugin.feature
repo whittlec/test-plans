@@ -318,6 +318,37 @@ Feature: Generate test plans with the Maven plugin
     And the error message mentions "No features match the tag filter."
     And the file "${tmp}/target/test-plans/test-plan.md" does not exist
 
+  Scenario: Filter scenarios by tag expression
+    Given a feature file "expressions.feature" containing:
+      """
+      Feature: Expressions
+        @smoke @fast
+        Scenario: Fast smoke
+          Given fast step
+
+        @smoke @slow
+        Scenario: Slow smoke
+          Given slow smoke step
+
+        @slow
+        Scenario: Slow only
+          Given slow only step
+      """
+    And the plugin parameter "includeTags" is set to "smoke and not slow"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "### Fast smoke"
+    And the file "${tmp}/target/test-plans/test-plan.md" does not contain "Slow smoke"
+    And the file "${tmp}/target/test-plans/test-plan.md" does not contain "Slow only"
+    And the file "${tmp}/target/test-plans/test-plan.md" does not contain "Valid login"
+
+  Scenario: Reject an invalid tag expression in the Maven plugin
+    Given the plugin parameter "includeTags" is set to "smoke and"
+    When I run the plugin goal
+    Then the plugin fails with an error
+    And the error message mentions "Invalid tag expression"
+    And the file "${tmp}/target/test-plans/test-plan.md" does not exist
+
   Scenario: Reject invalid Gherkin
     Given a feature file "broken.feature" containing:
       """
