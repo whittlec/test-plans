@@ -72,6 +72,8 @@ Options:
 | `-s`, `--source-format <format>` | Source for `html` or `pdf`: `markdown` or `asciidoc`. The default is `markdown`. |
 | `-t`, `--title <title>` | Document title for combined output. The default is `Test Plan`. |
 | `-p`, `--per-feature` | Write one file per feature into the output directory. |
+| `-I`, `--include-tags <tags>` | Comma-separated Gherkin tags to include. You can repeat it. |
+| `-E`, `--exclude-tags <tags>` | Comma-separated Gherkin tags to exclude. You can repeat it. |
 | `-h`, `--help` | Show help. |
 
 Long options also accept the `--option=value` form.
@@ -156,6 +158,8 @@ Parameters:
 | `sourceFormat` | `testPlans.sourceFormat` | `markdown` | Source format for `html` and `pdf`: `markdown` or `asciidoc`. |
 | `title` | `testPlans.title` | Project name, then artifactId | Title for combined output. |
 | `perFeature` | `testPlans.perFeature` | `false` | Write one file per feature instead of one combined file. |
+| `includeTags` | `testPlans.includeTags` | | Comma-separated Gherkin tags to include. |
+| `excludeTags` | `testPlans.excludeTags` | | Comma-separated Gherkin tags to exclude. |
 | `skip` | `testPlans.skip` | `false` | Skip the generation. |
 
 Notes:
@@ -164,6 +168,27 @@ Notes:
 - In combined output, the title is the project `<name>`. If `<name>` is missing, it uses the `<artifactId>`. If you set `title`, that value wins.
 - In per-feature output, `fileName` and `title` are not used. Each file uses the feature name as its title.
 - If `format` contains an unknown value, the goal fails before it writes any file.
+
+## Filter by tag
+
+The CLI, the Maven plugin and `core` can include or exclude features and scenarios by Gherkin tag. Write tags with or without a leading `@`, and separate several tags with commas.
+
+- With include tags, a scenario is kept only when it has at least one include tag. Tags on a feature or rule apply to all scenarios in it.
+- Scenarios with an exclude tag are always removed, even when they also have an include tag.
+- A feature or rule with no kept scenarios is left out. With per-feature output, no file is written for it.
+- If no feature matches the filter, generation fails with an error.
+
+Examples:
+
+```bash
+# Include only the smoke tag
+java -jar cli/target/test-plans-cli-1.0-SNAPSHOT.jar \
+  -i src/test/resources/features -I smoke
+
+# Exclude the wip and slow tags
+java -jar cli/target/test-plans-cli-1.0-SNAPSHOT.jar \
+  -i src/test/resources/features -E wip,slow
+```
 
 ## Core library
 
@@ -181,6 +206,7 @@ Example:
 
 ```java
 import com.github.whittlec.testplans.core.OutputFormat;
+import com.github.whittlec.testplans.core.TagFilter;
 import com.github.whittlec.testplans.core.TestPlanGenerator;
 
 import java.nio.file.Path;
@@ -202,6 +228,11 @@ generator.write(features, format, "My Test Plan", OutputFormat.MARKDOWN,
 // Write one file per feature
 generator.writePerFeature(features, format, OutputFormat.MARKDOWN,
         Paths.get("target/test-plans"));
+
+// Filter by tag
+TagFilter filter = TagFilter.of("smoke", "slow");
+String filtered = generator.generate(features, format, "My Test Plan",
+        OutputFormat.MARKDOWN, filter);
 ```
 
 `generateBytes(...)` returns bytes for any format, including PDF. `DocumentConverter` converts an existing Markdown or AsciiDoc document to HTML or PDF.

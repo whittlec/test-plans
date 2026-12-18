@@ -33,11 +33,16 @@ public class TestPlanGenerator {
 
     public String generate(List<Path> featureFiles, OutputFormat format, String title,
                            OutputFormat sourceFormat) {
+        return generate(featureFiles, format, title, sourceFormat, null);
+    }
+
+    public String generate(List<Path> featureFiles, OutputFormat format, String title,
+                           OutputFormat sourceFormat, TagFilter tagFilter) {
         if (format == OutputFormat.PDF) {
             throw new IllegalArgumentException(
                     "PDF output is binary. Use generateBytes or write.");
         }
-        return new String(generateBytes(featureFiles, format, title, sourceFormat),
+        return new String(generateBytes(featureFiles, format, title, sourceFormat, tagFilter),
                 StandardCharsets.UTF_8);
     }
 
@@ -48,6 +53,11 @@ public class TestPlanGenerator {
      */
     public byte[] generateBytes(List<Path> featureFiles, OutputFormat format, String title,
                                 OutputFormat sourceFormat) {
+        return generateBytes(featureFiles, format, title, sourceFormat, null);
+    }
+
+    public byte[] generateBytes(List<Path> featureFiles, OutputFormat format, String title,
+                                OutputFormat sourceFormat, TagFilter tagFilter) {
         if (format == null) {
             throw new IllegalArgumentException("A format is required.");
         }
@@ -57,16 +67,19 @@ public class TestPlanGenerator {
 
         OutputFormat markupFormat = markupFormatFor(format, sourceFormat);
 
-        List<GherkinDocument> documents = new ArrayList<>();
-        for (Path featureFile : featureFiles) {
-            documents.add(parse(featureFile));
-        }
+        List<GherkinDocument> documents = parseAndFilter(featureFiles, tagFilter);
         return render(documents, format, markupFormat, title, true);
     }
 
     public void write(List<Path> featureFiles, OutputFormat format, String title,
                       OutputFormat sourceFormat, Path outputFile) {
-        writeFile(outputFile, generateBytes(featureFiles, format, title, sourceFormat));
+        write(featureFiles, format, title, sourceFormat, outputFile, null);
+    }
+
+    public void write(List<Path> featureFiles, OutputFormat format, String title,
+                      OutputFormat sourceFormat, Path outputFile, TagFilter tagFilter) {
+        writeFile(outputFile,
+                generateBytes(featureFiles, format, title, sourceFormat, tagFilter));
     }
 
     /**
@@ -78,6 +91,12 @@ public class TestPlanGenerator {
      */
     public List<Path> writePerFeature(List<Path> featureFiles, OutputFormat format,
                                       OutputFormat sourceFormat, Path outputDirectory) {
+        return writePerFeature(featureFiles, format, sourceFormat, outputDirectory, null);
+    }
+
+    public List<Path> writePerFeature(List<Path> featureFiles, OutputFormat format,
+                                      OutputFormat sourceFormat, Path outputDirectory,
+                                      TagFilter tagFilter) {
         if (format == null) {
             throw new IllegalArgumentException("A format is required.");
         }
@@ -86,9 +105,28 @@ public class TestPlanGenerator {
         }
         OutputFormat markupFormat = markupFormatFor(format, sourceFormat);
 
-        List<Path> written = new ArrayList<>();
+        List<Path> matchedFiles = new ArrayList<>();
+        List<GherkinDocument> matchedDocuments = new ArrayList<>();
         for (Path featureFile : featureFiles) {
             GherkinDocument document = parse(featureFile);
+            if (tagFilter != null) {
+                java.util.Optional<GherkinDocument> filtered = tagFilter.filter(document);
+                if (!filtered.isPresent()) {
+                    continue;
+                }
+                document = filtered.get();
+            }
+            matchedFiles.add(featureFile);
+            matchedDocuments.add(document);
+        }
+        if (matchedDocuments.isEmpty() && tagFilter != null && tagFilter.isActive()) {
+            throw new TestPlanException("No features match the tag filter.");
+        }
+
+        List<Path> written = new ArrayList<>();
+        for (int i = 0; i < matchedDocuments.size(); i++) {
+            Path featureFile = matchedFiles.get(i);
+            GherkinDocument document = matchedDocuments.get(i);
             String featureTitle = document.getFeature().get().getName();
             if (featureTitle == null || featureTitle.trim().isEmpty()) {
                 featureTitle = DEFAULT_TITLE;
@@ -102,6 +140,25 @@ public class TestPlanGenerator {
             written.add(outputFile);
         }
         return written;
+    }
+
+    private List<GherkinDocument> parseAndFilter(List<Path> featureFiles, TagFilter tagFilter) {
+        List<GherkinDocument> documents = new ArrayList<>();
+        for (Path featureFile : featureFiles) {
+            GherkinDocument document = parse(featureFile);
+            if (tagFilter != null) {
+                java.util.Optional<GherkinDocument> filtered = tagFilter.filter(document);
+                if (!filtered.isPresent()) {
+                    continue;
+                }
+                document = filtered.get();
+            }
+            documents.add(document);
+        }
+        if (documents.isEmpty() && tagFilter != null && tagFilter.isActive()) {
+            throw new TestPlanException("No features match the tag filter.");
+        }
+        return documents;
     }
 
     private static OutputFormat markupFormatFor(OutputFormat format, OutputFormat sourceFormat) {

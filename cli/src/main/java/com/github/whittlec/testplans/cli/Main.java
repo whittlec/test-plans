@@ -1,6 +1,7 @@
 package com.github.whittlec.testplans.cli;
 
 import com.github.whittlec.testplans.core.OutputFormat;
+import com.github.whittlec.testplans.core.TagFilter;
 import com.github.whittlec.testplans.core.TestPlanException;
 import com.github.whittlec.testplans.core.TestPlanGenerator;
 
@@ -35,6 +36,8 @@ public final class Main {
         OutputFormat sourceFormat = OutputFormat.MARKDOWN;
         String title = TestPlanGenerator.DEFAULT_TITLE;
         boolean perFeature = false;
+        List<String> includeTags = new ArrayList<>();
+        List<String> excludeTags = new ArrayList<>();
 
         try {
             for (int i = 0; i < args.length; i++) {
@@ -74,6 +77,14 @@ public final class Main {
                     case "--per-feature":
                         perFeature = true;
                         break;
+                    case "-I":
+                    case "--include-tags":
+                        includeTags.add(value != null ? value : nextValue(args, ++i, arg));
+                        break;
+                    case "-E":
+                    case "--exclude-tags":
+                        excludeTags.add(value != null ? value : nextValue(args, ++i, arg));
+                        break;
                     default:
                         err.println("Unknown option: " + args[i]);
                         printUsage(err);
@@ -94,17 +105,20 @@ public final class Main {
                 return 1;
             }
 
+            TagFilter tagFilter = TagFilter.of(includeTags, excludeTags);
             TestPlanGenerator generator = new TestPlanGenerator();
             if (perFeature) {
                 if (output == null) {
                     throw new IllegalArgumentException(
                             "Per-feature output requires an output directory (-o).");
                 }
-                generator.writePerFeature(features, format, sourceFormat, Paths.get(output));
+                generator.writePerFeature(features, format, sourceFormat, Paths.get(output),
+                        tagFilter);
                 return 0;
             }
 
-            byte[] content = generator.generateBytes(features, format, title, sourceFormat);
+            byte[] content = generator.generateBytes(features, format, title, sourceFormat,
+                    tagFilter);
 
             if (output == null) {
                 if (format == OutputFormat.PDF) {
@@ -159,6 +173,8 @@ public final class Main {
         stream.println("  -s, --source-format <fmt>   Source for html or pdf: markdown or asciidoc (default: markdown)");
         stream.println("  -t, --title <title>         Document title (default: Test Plan)");
         stream.println("  -p, --per-feature           Write one file per feature into the output directory");
+        stream.println("  -I, --include-tags <tags>   Comma-separated tags to include (repeatable)");
+        stream.println("  -E, --exclude-tags <tags>   Comma-separated tags to exclude (repeatable)");
         stream.println("  -h, --help                  Show this help");
     }
 }

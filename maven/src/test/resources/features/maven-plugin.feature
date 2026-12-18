@@ -251,6 +251,73 @@ Feature: Generate test plans with the Maven plugin
     And the build log contains "No .feature files found"
     And the file "${tmp}/target/test-plans/test-plan.md" does not exist
 
+  Scenario: Include scenarios by tag
+    Given a feature file "tags.feature" containing:
+      """
+      Feature: Tagged
+        @smoke
+        Scenario: Smoke scenario
+          Given smoke step
+
+        @slow
+        Scenario: Slow scenario
+          Given slow step
+      """
+    And the plugin parameter "includeTags" is set to "smoke"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "### Smoke scenario"
+    And the file "${tmp}/target/test-plans/test-plan.md" does not contain "Slow scenario"
+    And the file "${tmp}/target/test-plans/test-plan.md" does not contain "Valid login"
+
+  Scenario: Exclude scenarios by tag
+    Given a feature file "tags.feature" containing:
+      """
+      Feature: Tagged
+        @smoke
+        Scenario: Smoke scenario
+          Given smoke step
+
+        @slow
+        Scenario: Slow scenario
+          Given slow step
+      """
+    And the plugin parameter "excludeTags" is set to "@slow"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "## Login"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "### Smoke scenario"
+    And the file "${tmp}/target/test-plans/test-plan.md" does not contain "Slow scenario"
+
+  Scenario: Filter per-feature output by tag
+    Given a feature file "keep.feature" containing:
+      """
+      @keep
+      Feature: Keep
+        Scenario: Keep scenario
+          Given keep step
+      """
+    And a feature file "skip.feature" containing:
+      """
+      @skip
+      Feature: Skip
+        Scenario: Skip scenario
+          Given skip step
+      """
+    And the plugin parameter "perFeature" is set to "true"
+    And the plugin parameter "excludeTags" is set to "skip"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/keep.md" contains "### Keep scenario"
+    And the file "${tmp}/target/test-plans/skip.md" does not exist
+
+  Scenario: Fail when no feature matches the tag filter
+    Given the plugin parameter "includeTags" is set to "missing"
+    When I run the plugin goal
+    Then the plugin fails with an error
+    And the error message mentions "No features match the tag filter."
+    And the file "${tmp}/target/test-plans/test-plan.md" does not exist
+
   Scenario: Reject invalid Gherkin
     Given a feature file "broken.feature" containing:
       """

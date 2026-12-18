@@ -304,6 +304,58 @@ Feature: Generate test plans from the command line
     Then the exit code is 1
     And standard error contains "Source format must be markdown or asciidoc"
 
+  Scenario: Include scenarios by tag
+    Given a feature file "tags.feature" containing:
+      """
+      Feature: Tagged
+        @smoke
+        Scenario: Smoke scenario
+          Given smoke step
+
+        @slow
+        Scenario: Slow scenario
+          Given slow step
+      """
+    When I run the CLI with arguments:
+      | -i | ${tmp}/tags.feature |
+      | --include-tags | smoke |
+    Then the exit code is 0
+    And standard output contains "### Smoke scenario"
+    And standard output does not contain "Slow scenario"
+
+  Scenario: Exclude scenarios by tag
+    Given a feature file "tags.feature" containing:
+      """
+      Feature: Tagged
+        @smoke
+        Scenario: Smoke scenario
+          Given smoke step
+
+        @slow
+        Scenario: Slow scenario
+          Given slow step
+      """
+    When I run the CLI with arguments:
+      | -i | ${tmp}/tags.feature |
+      | --exclude-tags | @slow |
+    Then the exit code is 0
+    And standard output contains "### Smoke scenario"
+    And standard output does not contain "Slow scenario"
+
+  Scenario: Fail when no feature matches the tag filter
+    Given a feature file "tags.feature" containing:
+      """
+      Feature: Tagged
+        @slow
+        Scenario: Slow scenario
+          Given slow step
+      """
+    When I run the CLI with arguments:
+      | -i | ${tmp}/tags.feature |
+      | -I | smoke |
+    Then the exit code is 1
+    And standard error contains "No features match the tag filter."
+
   Scenario: Report a write error for the output file
     When I run the CLI with arguments:
       | -i | ${tmp}/login.feature |

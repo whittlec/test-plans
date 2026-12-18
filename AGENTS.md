@@ -88,6 +88,12 @@ consistent with the project's existing style and conventions.
 - CLI exit codes: `0` success, `1` processing or input error, `2` unknown
   option. Do not write PDF to standard output.
 - Keep output naming and option names the same across CLI and Maven plugin.
+- Tag filters use `TagFilter` in `core`. CLI options are `--include-tags` and
+  `--exclude-tags`; Maven parameters are `includeTags` and `excludeTags`
+  (`testPlans.includeTags`, `testPlans.excludeTags`). Tag names accept an
+  optional `@`, feature/rule tags apply to their scenarios, and exclude wins
+  over include. When no feature matches, fail with
+  `No features match the tag filter.`
 
 ## Checks and commits
 

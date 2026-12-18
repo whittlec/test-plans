@@ -177,6 +177,140 @@ Feature: Generate a test plan from Gherkin feature files
     And the test plan contains "First line  "
     And the test plan contains "Second line"
 
+  Scenario: Include scenarios by tag
+    Given a feature file "login.feature" with content:
+      """
+      Feature: Login
+        @smoke
+        Scenario: Smoke login
+          Given smoke step
+
+        @slow
+        Scenario: Slow login
+          Given slow step
+
+        Scenario: Plain login
+          Given plain step
+      """
+    When I generate a test plan in "markdown" format including tags "smoke" and excluding tags ""
+    Then the test plan contains "### Smoke login"
+    And the test plan does not contain "### Slow login"
+    And the test plan does not contain "### Plain login"
+
+  Scenario: Exclude features and scenarios by tag
+    Given a feature file "wip.feature" with content:
+      """
+      @wip
+      Feature: Wip Feature
+        Scenario: Lost
+          Given lost step
+      """
+    And a feature file "kept.feature" with content:
+      """
+      Feature: Kept Feature
+        Scenario: Visible
+          Given visible step
+
+        @wip
+        Scenario: Hidden
+          Given hidden step
+      """
+    When I generate a test plan for all feature files in "markdown" format including tags "" and excluding tags "@wip"
+    Then the test plan contains "## Kept Feature"
+    And the test plan contains "### Visible"
+    And the test plan does not contain "Wip Feature"
+    And the test plan does not contain "Lost"
+    And the test plan does not contain "Hidden"
+
+  Scenario: Include a feature by its tag
+    Given a feature file "smoke.feature" with content:
+      """
+      @smoke
+      Feature: Smoke Feature
+        Scenario: One
+          Given step one
+
+        Scenario: Two
+          Given step two
+      """
+    And a feature file "other.feature" with content:
+      """
+      Feature: Other Feature
+        Scenario: Three
+          Given step three
+      """
+    When I generate a test plan for all feature files in "markdown" format including tags "smoke" and excluding tags ""
+    Then the test plan contains "## Smoke Feature"
+    And the test plan contains "### One"
+    And the test plan contains "### Two"
+    And the test plan does not contain "Other Feature"
+    And the test plan does not contain "Three"
+
+  Scenario: Exclude wins over include for a scenario
+    Given a feature file "mixed.feature" with content:
+      """
+      Feature: Mixed
+        @smoke @slow
+        Scenario: Both
+          Given step one
+
+        @smoke
+        Scenario: Smoke only
+          Given step two
+      """
+    When I generate a test plan in "markdown" format including tags "smoke" and excluding tags "slow"
+    Then the test plan contains "### Smoke only"
+    And the test plan does not contain "### Both"
+
+  Scenario: Filter scenarios in a rule by tag
+    Given a feature file "rules.feature" with content:
+      """
+      Feature: Rules
+        Rule: Tagged rule
+          @slow
+          Scenario: Slow rule scenario
+            Given slow step
+
+          @fast
+          Scenario: Fast rule scenario
+            Given fast step
+      """
+    When I generate a test plan in "markdown" format including tags "fast" and excluding tags ""
+    Then the test plan contains "### Rule: Tagged rule"
+    And the test plan contains "Fast rule scenario"
+    And the test plan does not contain "Slow rule scenario"
+
+  Scenario: Filter per-feature output by tag
+    Given a feature file "keep.feature" with content:
+      """
+      @keep
+      Feature: Keep
+        Scenario: Keep scenario
+          Given keep step
+      """
+    And a feature file "skip.feature" with content:
+      """
+      @skip
+      Feature: Skip
+        Scenario: Skip scenario
+          Given skip step
+      """
+    When I write a test plan per feature in "markdown" format from "markdown" to the directory "plans" including tags "" and excluding tags "skip"
+    Then the output file "plans/keep.md" contains "### Keep scenario"
+    And the output file "plans/skip.md" does not exist
+
+  Scenario: Fail when no feature matches the tag filter
+    Given a feature file "login.feature" with content:
+      """
+      Feature: Login
+        @slow
+        Scenario: Slow login
+          Given slow step
+      """
+    When I try to generate a test plan in "markdown" format including tags "smoke" and excluding tags ""
+    Then generation fails with an error
+    And the error message mentions "No features match the tag filter."
+
   Scenario: Use a custom document title
     Given a feature file "login.feature" with content:
       """

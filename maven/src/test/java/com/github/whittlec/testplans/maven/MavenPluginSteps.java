@@ -63,6 +63,8 @@ public class MavenPluginSteps {
         setField("title", null);
         setField("project", newProject("Demo Project", "demo"));
         setField("perFeature", false);
+        setField("includeTags", null);
+        setField("excludeTags", null);
         setField("skip", false);
     }
 

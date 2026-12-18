@@ -87,6 +87,43 @@ public class TestPlanSteps {
         testPlan = new TestPlanGenerator().generate(files, OutputFormat.parse(format));
     }
 
+    @When("I generate a test plan in {string} format including tags {string} and excluding tags {string}")
+    public void generateTestPlanWithTags(String format, String includeTags, String excludeTags) {
+        testPlan = new TestPlanGenerator().generate(
+                Collections.singletonList(lastFeatureFile), OutputFormat.parse(format),
+                TestPlanGenerator.DEFAULT_TITLE, OutputFormat.MARKDOWN,
+                TagFilter.of(includeTags, excludeTags));
+    }
+
+    @When("I generate a test plan for all feature files in {string} format including tags {string} and excluding tags {string}")
+    public void generateTestPlanForAllFeatureFilesWithTags(String format, String includeTags,
+                                                           String excludeTags) {
+        List<Path> files = TestPlanGenerator.findFeatureFiles(tempDir);
+        testPlan = new TestPlanGenerator().generate(files, OutputFormat.parse(format),
+                TestPlanGenerator.DEFAULT_TITLE, OutputFormat.MARKDOWN,
+                TagFilter.of(includeTags, excludeTags));
+    }
+
+    @When("I try to generate a test plan in {string} format including tags {string} and excluding tags {string}")
+    public void tryToGenerateTestPlanWithTags(String format, String includeTags, String excludeTags) {
+        error = null;
+        try {
+            generateTestPlanWithTags(format, includeTags, excludeTags);
+        } catch (Exception e) {
+            error = e;
+        }
+    }
+
+    @When("I write a test plan per feature in {string} format from {string} to the directory {string} including tags {string} and excluding tags {string}")
+    public void writeTestPlanPerFeatureWithTags(String format, String sourceFormat,
+                                                String directory, String includeTags,
+                                                String excludeTags) {
+        List<Path> files = TestPlanGenerator.findFeatureFiles(tempDir);
+        new TestPlanGenerator().writePerFeature(files, OutputFormat.parse(format),
+                OutputFormat.parse(sourceFormat), tempDir.resolve(directory),
+                TagFilter.of(includeTags, excludeTags));
+    }
+
     @When("I generate a test plan in {string} format from {string}")
     public void generateTestPlanFrom(String format, String sourceFormat) {
         testPlan = new TestPlanGenerator().generate(Collections.singletonList(lastFeatureFile),
@@ -156,6 +193,13 @@ public class TestPlanSteps {
         theTestPlanContainsBlock(expected);
     }
 
+    @Then("the test plan does not contain {string}")
+    public void theTestPlanDoesNotContain(String unexpected) {
+        assertNotNull(testPlan, "No test plan was generated");
+        assertTrue(!testPlan.contains(unexpected),
+                "Test plan did not expect: " + unexpected + "\nActual:\n" + testPlan);
+    }
+
     @Then("the test plan contains this block:")
     public void theTestPlanContainsBlock(String expected) {
         assertNotNull(testPlan, "No test plan was generated");
@@ -219,6 +263,12 @@ public class TestPlanSteps {
             assertTrue(!line.equals(unexpected),
                     "File " + file + " did not expect line: " + unexpected);
         }
+    }
+
+    @Then("the output file {string} does not exist")
+    public void theOutputFileDoesNotExist(String name) {
+        Path file = tempDir.resolve(name);
+        assertTrue(!Files.exists(file), "Expected file not to exist: " + file);
     }
 
     @Then("the output file {string} contains PDF text {string}")

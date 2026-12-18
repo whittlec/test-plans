@@ -112,6 +112,12 @@ public class CliSteps {
                 "Standard output did not contain: " + expected + "\nActual:\n" + standardOut);
     }
 
+    @Then("standard output does not contain {string}")
+    public void standardOutputDoesNotContain(String unexpected) {
+        assertFalse(standardOut.contains(unexpected),
+                "Standard output did not expect: " + unexpected + "\nActual:\n" + standardOut);
+    }
+
     @Then("standard error contains {string}")
     public void standardErrorContains(String expected) {
         assertTrue(standardError.contains(expected),

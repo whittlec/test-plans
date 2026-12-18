@@ -1,6 +1,7 @@
 package com.github.whittlec.testplans.maven;
 
 import com.github.whittlec.testplans.core.OutputFormat;
+import com.github.whittlec.testplans.core.TagFilter;
 import com.github.whittlec.testplans.core.TestPlanGenerator;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
@@ -69,6 +70,20 @@ public class GenerateTestPlanMojo extends AbstractMojo {
     private boolean perFeature;
 
     /**
+     * Comma-separated Gherkin tags to include. Tags may be written with or
+     * without a leading @.
+     */
+    @Parameter(property = "testPlans.includeTags")
+    private String includeTags;
+
+    /**
+     * Comma-separated Gherkin tags to exclude. Tags may be written with or
+     * without a leading @.
+     */
+    @Parameter(property = "testPlans.excludeTags")
+    private String excludeTags;
+
+    /**
      * Skip the generation.
      */
     @Parameter(defaultValue = "false", property = "testPlans.skip")
@@ -94,17 +109,19 @@ public class GenerateTestPlanMojo extends AbstractMojo {
             }
 
             String documentTitle = documentTitle();
+            TagFilter tagFilter = TagFilter.of(includeTags, excludeTags);
             TestPlanGenerator generator = new TestPlanGenerator();
             for (OutputFormat outputFormat : outputFormats) {
                 if (perFeature) {
                     List<Path> written = generator.writePerFeature(featureFiles, outputFormat,
-                            parsedSourceFormat, outputDirectory.toPath());
+                            parsedSourceFormat, outputDirectory.toPath(), tagFilter);
                     getLog().info("Wrote " + written.size()
                             + " test plan file(s) to " + outputDirectory);
                 } else {
                     Path outputFile = new File(outputDirectory,
                             fileName + "." + outputFormat.getExtension()).toPath();
-                    generator.write(featureFiles, outputFormat, documentTitle, parsedSourceFormat, outputFile);
+                    generator.write(featureFiles, outputFormat, documentTitle, parsedSourceFormat,
+                            outputFile, tagFilter);
                     getLog().info("Wrote test plan with " + featureFiles.size()
                             + " feature file(s) to " + outputFile);
                 }
