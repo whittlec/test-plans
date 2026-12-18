@@ -15,7 +15,7 @@ Feature: Generate test plans with the Maven plugin
   Scenario: Generate a Markdown test plan with default settings
     When I run the plugin goal
     Then the plugin succeeds
-    And the file "${tmp}/target/test-plans/test-plan.md" contains "# Test Plan"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "# Demo Project"
     And the file "${tmp}/target/test-plans/test-plan.md" contains "## Contents"
     And the file "${tmp}/target/test-plans/test-plan.md" contains "* [Login](#feature-1)"
     And the file "${tmp}/target/test-plans/test-plan.md" contains "<a id=\"feature-1\"></a>"
@@ -84,10 +84,22 @@ Feature: Generate test plans with the Maven plugin
     And the plugin parameter "outputDirectory" is set to "${tmp}/docs"
     When I run the plugin goal
     Then the plugin succeeds
-    And the file "${tmp}/docs/plan.adoc" contains "= Test Plan"
+    And the file "${tmp}/docs/plan.adoc" contains "= Demo Project"
     And the file "${tmp}/docs/plan.adoc" contains "== Contents"
     And the file "${tmp}/docs/plan.adoc" contains "== Login"
     And the file "${tmp}/docs/plan.adoc" contains "* *Given* the system is running"
+
+  Scenario: Use the Maven project name as the test plan title
+    Given the Maven project has name "Payment Service Tests" and artifactId "payment-service"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.md" starts with "# Payment Service Tests"
+
+  Scenario: Use the Maven project artifactId as the title when the name is missing
+    Given the Maven project has no name and artifactId "payment-service"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.md" starts with "# payment-service"
 
   Scenario: Use a custom document title
     Given the plugin parameter "title" is set to "Release Test Plan"
@@ -136,14 +148,14 @@ Feature: Generate test plans with the Maven plugin
     And the plugin parameter "fileName" is set to "release"
     When I run the plugin goal
     Then the plugin succeeds
-    And the file "${tmp}/target/test-plans/release.adoc" contains "= Test Plan"
+    And the file "${tmp}/target/test-plans/release.adoc" contains "= Demo Project"
     And the file "${tmp}/target/test-plans/release.adoc" contains "== Contents"
     And the file "${tmp}/target/test-plans/release.adoc" contains "* *Given* the system is running"
     And the file "${tmp}/target/test-plans/release.html" starts with "<!DOCTYPE html>"
-    And the file "${tmp}/target/test-plans/release.html" contains "<h1>Test Plan</h1>"
+    And the file "${tmp}/target/test-plans/release.html" contains "<h1>Demo Project</h1>"
     And the file "${tmp}/target/test-plans/release.html" contains ">Contents</h2>"
     And the file "${tmp}/target/test-plans/release.pdf" starts with "%PDF-"
-    And the PDF file "${tmp}/target/test-plans/release.pdf" contains text "Test Plan"
+    And the PDF file "${tmp}/target/test-plans/release.pdf" contains text "Demo Project"
     And the PDF file "${tmp}/target/test-plans/release.pdf" contains text "Contents"
     And the PDF file "${tmp}/target/test-plans/release.pdf" contains text "Login"
 
@@ -193,7 +205,7 @@ Feature: Generate test plans with the Maven plugin
     When I run the plugin goal
     Then the plugin succeeds
     And the file "${tmp}/target/test-plans/test-plan.html" starts with "<!DOCTYPE html>"
-    And the file "${tmp}/target/test-plans/test-plan.html" contains "<h1>Test Plan</h1>"
+    And the file "${tmp}/target/test-plans/test-plan.html" contains "<h1>Demo Project</h1>"
     And the file "${tmp}/target/test-plans/test-plan.html" contains "<h2>Contents</h2>"
     And the file "${tmp}/target/test-plans/test-plan.html" contains "<h2>Login</h2>"
     And the file "${tmp}/target/test-plans/test-plan.html" contains "<strong>Given</strong> the system is running"
@@ -204,7 +216,7 @@ Feature: Generate test plans with the Maven plugin
     When I run the plugin goal
     Then the plugin succeeds
     And the file "${tmp}/target/test-plans/test-plan.pdf" starts with "%PDF-"
-    And the PDF file "${tmp}/target/test-plans/test-plan.pdf" contains text "Test Plan"
+    And the PDF file "${tmp}/target/test-plans/test-plan.pdf" contains text "Demo Project"
     And the PDF file "${tmp}/target/test-plans/test-plan.pdf" contains text "Contents"
     And the PDF file "${tmp}/target/test-plans/test-plan.pdf" contains text "Login"
     And the PDF file "${tmp}/target/test-plans/test-plan.pdf" contains text "Given the system is running"

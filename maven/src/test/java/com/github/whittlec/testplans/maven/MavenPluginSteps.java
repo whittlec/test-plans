@@ -4,7 +4,9 @@ import io.cucumber.java.After;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import org.apache.maven.model.Model;
 import org.apache.maven.plugin.logging.Log;
+import org.apache.maven.project.MavenProject;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 
@@ -58,9 +60,27 @@ public class MavenPluginSteps {
         setField("fileName", "test-plan");
         setField("format", "markdown");
         setField("sourceFormat", "markdown");
-        setField("title", "Test Plan");
+        setField("title", null);
+        setField("project", newProject("Demo Project", "demo"));
         setField("perFeature", false);
         setField("skip", false);
+    }
+
+    @Given("the Maven project has name {string} and artifactId {string}")
+    public void theMavenProjectHasNameAndArtifactId(String name, String artifactId) throws Exception {
+        setField("project", newProject(name, artifactId));
+    }
+
+    @Given("the Maven project has no name and artifactId {string}")
+    public void theMavenProjectHasNoName(String artifactId) throws Exception {
+        setField("project", newProject(null, artifactId));
+    }
+
+    private static MavenProject newProject(String name, String artifactId) {
+        Model model = new Model();
+        model.setArtifactId(artifactId);
+        model.setName(name);
+        return new MavenProject(model);
     }
 
     @Given("a feature file {string} containing:")

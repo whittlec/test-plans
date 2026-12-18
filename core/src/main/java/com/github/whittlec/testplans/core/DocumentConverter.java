@@ -84,16 +84,32 @@ public class DocumentConverter {
                 .extensions(tables)
                 .build();
         String body = renderer.render(parser.parse(markdown));
+        String title = extractTitle(markdown);
         return "<!DOCTYPE html>\n"
                 + "<html>\n"
                 + "<head>\n"
                 + "<meta charset=\"UTF-8\">\n"
-                + "<title>Test Plan</title>\n"
+                + "<title>" + escapeHtml(title) + "</title>\n"
                 + "</head>\n"
                 + "<body>\n"
                 + body
                 + "</body>\n"
                 + "</html>\n";
+    }
+
+    private static String extractTitle(String markdown) {
+        String trimmed = markdown.trim();
+        if (trimmed.startsWith("# ")) {
+            int end = trimmed.indexOf('\n');
+            return (end > 0 ? trimmed.substring(2, end) : trimmed.substring(2)).trim();
+        }
+        return "Test Plan";
+    }
+
+    private static String escapeHtml(String value) {
+        return value.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
     }
 
     private String asciidocToHtml(String asciidoc) {

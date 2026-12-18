@@ -7,6 +7,7 @@ import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
+import org.apache.maven.project.MavenProject;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -52,10 +53,14 @@ public class GenerateTestPlanMojo extends AbstractMojo {
     private String sourceFormat;
 
     /**
-     * Title of the generated document.
+     * Title of the generated document. Defaults to the project name, or the
+     * artifactId when the project name is missing. Not used with perFeature.
      */
-    @Parameter(defaultValue = "Test Plan", property = "testPlans.title")
+    @Parameter(property = "testPlans.title")
     private String title;
+
+    @Parameter(defaultValue = "${project}", readonly = true, required = true)
+    private MavenProject project;
 
     /**
      * Write one file per feature file instead of one combined file.
@@ -88,6 +93,7 @@ public class GenerateTestPlanMojo extends AbstractMojo {
                 return;
             }
 
+            String documentTitle = documentTitle();
             TestPlanGenerator generator = new TestPlanGenerator();
             for (OutputFormat outputFormat : outputFormats) {
                 if (perFeature) {
@@ -98,7 +104,7 @@ public class GenerateTestPlanMojo extends AbstractMojo {
                 } else {
                     Path outputFile = new File(outputDirectory,
                             fileName + "." + outputFormat.getExtension()).toPath();
-                    generator.write(featureFiles, outputFormat, title, parsedSourceFormat, outputFile);
+                    generator.write(featureFiles, outputFormat, documentTitle, parsedSourceFormat, outputFile);
                     getLog().info("Wrote test plan with " + featureFiles.size()
                             + " feature file(s) to " + outputFile);
                 }
@@ -106,5 +112,22 @@ public class GenerateTestPlanMojo extends AbstractMojo {
         } catch (RuntimeException e) {
             throw new MojoExecutionException(e.getMessage(), e);
         }
+    }
+
+    private String documentTitle() {
+        if (title != null && !title.trim().isEmpty()) {
+            return title;
+        }
+        if (project != null) {
+            String name = project.getName();
+            if (name != null && !name.trim().isEmpty()) {
+                return name;
+            }
+            String artifactId = project.getArtifactId();
+            if (artifactId != null && !artifactId.trim().isEmpty()) {
+                return artifactId;
+            }
+        }
+        return TestPlanGenerator.DEFAULT_TITLE;
     }
 }
