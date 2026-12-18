@@ -33,7 +33,7 @@ To skip the report, use:
 
 ## Continuous integration and releases
 
-GitHub Actions runs `./mvnw verify` on Java 8, 11, 17 and 21 for pushes to `main` and pull requests. On Java 8, it also runs `scripts/check-third-party-notices.sh` to check that every runtime dependency is listed in `THIRD-PARTY-NOTICES.md`, and uploads the generated test plan as the `test-plan-report` artifact.
+GitHub Actions runs `./mvnw verify` on Java 8, 11, 17 and 21 for pushes to `main` and pull requests. On Java 8, it also runs `scripts/check-third-party-notices.sh` to check that every runtime dependency is listed in `THIRD-PARTY-NOTICES.md`, and uploads the generated Markdown test plan `test-plan.md` as the `test-plan-report` artifact. Markdown renders directly in GitHub.
 
 Dependabot checks Maven dependencies and GitHub Actions weekly. Pushing a tag such as `v1.0.0` runs the release workflow. It runs `verify` and creates a GitHub release with the CLI JAR and generated test plan files.
 
