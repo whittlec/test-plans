@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.github.whittlec</groupId>
+        <artifactId>test-plans</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>test-plans-report</artifactId>
+    <packaging>pom</packaging>
+    <name>Test Plans Report</name>
+    <description>Renders the project's own Gherkin test features as test plan documents.</description>
+
+    <properties>
+        <testPlans.skip>false</testPlans.skip>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.github.whittlec</groupId>
+            <artifactId>test-plans-cli</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.whittlec</groupId>
+            <artifactId>test-plans-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+        </dependency>
+        <dependency>
+            <groupId>com.github.whittlec</groupId>
+            <artifactId>test-plans-cli</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+        </dependency>
+        <dependency>
+            <groupId>com.github.whittlec</groupId>
+            <artifactId>test-plans-maven-plugin</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>unpack-test-features</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>unpack-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${testPlans.skip}</skip>
+                            <includeTypes>test-jar</includeTypes>
+                            <includeArtifactIds>test-plans-core,test-plans-cli,test-plans-maven-plugin</includeArtifactIds>
+                            <includes>features/**</includes>
+                            <excludeTransitive>true</excludeTransitive>
+                            <outputDirectory>${project.build.directory}/features</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>${exec.maven.plugin.version}</version>
+                <configuration>
+                    <skip>${testPlans.skip}</skip>
+                    <executable>java</executable>
+                    <arguments>
+                        <argument>-classpath</argument>
+                        <classpath/>
+                        <argument>com.github.whittlec.testplans.cli.Main</argument>
+                        <argument>-i</argument>
+                        <argument>${project.build.directory}/features</argument>
+                    </arguments>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>test-plan-markdown</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <arguments combine.children="append">
+                                <argument>-f</argument>
+                                <argument>markdown</argument>
+                                <argument>-o</argument>
+                                <argument>${project.build.directory}/test-plans/test-plan.md</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>test-plan-asciidoc</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <arguments combine.children="append">
+                                <argument>-f</argument>
+                                <argument>asciidoc</argument>
+                                <argument>-o</argument>
+                                <argument>${project.build.directory}/test-plans/test-plan.adoc</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>test-plan-html</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <arguments combine.children="append">
+                                <argument>-f</argument>
+                                <argument>html</argument>
+                                <argument>-o</argument>
+                                <argument>${project.build.directory}/test-plans/test-plan.html</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>test-plan-pdf</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <arguments combine.children="append">
+                                <argument>-f</argument>
+                                <argument>pdf</argument>
+                                <argument>-s</argument>
+                                <argument>asciidoc</argument>
+                                <argument>-o</argument>
+                                <argument>${project.build.directory}/test-plans/test-plan.pdf</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
