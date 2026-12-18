@@ -2,6 +2,8 @@
 
 Test Plans turns Gherkin feature files into readable test plan documents. You can write the plan as Markdown, AsciiDoc, HTML or PDF.
 
+See a live example of the generated HTML test plan at [whittlec.github.io/test-plans](https://whittlec.github.io/test-plans/).
+
 The project has four Maven modules:
 
 - `core` (`test-plans-core`): reads Gherkin feature files and writes test plans. The other modules use it.
@@ -41,7 +43,7 @@ To skip the report, use:
 
 GitHub Actions runs `./mvnw verify` on Java 8, 11, 17 and 21 for pushes to `main` and pull requests. On Java 21, it also runs `scripts/check-third-party-notices.sh` to check that every runtime dependency is listed in `THIRD-PARTY-NOTICES.md`, and uploads the generated Markdown test plan `test-plan.md` as the `test-plan-report` artifact. Markdown renders directly in GitHub.
 
-A separate job runs `scripts/check-reproducible-builds.sh` to compare two clean builds. Windows and macOS jobs run the CLI tests to check path handling on those systems.
+A separate job runs `scripts/check-reproducible-builds.sh` to compare two clean builds. Windows and macOS jobs run the CLI tests to check path handling on those systems. On pushes to `main`, the workflow also builds the HTML report and deploys it to GitHub Pages.
 
 Dependabot checks Maven dependencies and GitHub Actions weekly. Pushing a tag such as `v1.0.0` runs the release workflow. It runs `verify` and creates a GitHub release with the CLI JAR and generated test plan files.
 
