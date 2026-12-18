@@ -111,6 +111,39 @@ Feature: Generate test plans with the Maven plugin
     And the file "${tmp}/target/test-plans/test-plan.md" contains "## Login"
     And the file "${tmp}/target/test-plans/test-plan.md" contains "## Extra"
 
+  Scenario: Generate several formats in one run with shared settings
+    Given the plugin parameter "format" is set to "markdown,pdf"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "## Login"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "* **Given** the system is running"
+    And the file "${tmp}/target/test-plans/test-plan.pdf" starts with "%PDF-"
+    And the PDF file "${tmp}/target/test-plans/test-plan.pdf" contains text "Login"
+    And the build log contains "Wrote test plan with 1 feature file(s) to ${tmp}/target/test-plans/test-plan.md"
+    And the build log contains "Wrote test plan with 1 feature file(s) to ${tmp}/target/test-plans/test-plan.pdf"
+
+  Scenario: Generate several formats with a shared file name and source format
+    Given the plugin parameter "format" is set to "asciidoc, html, pdf"
+    And the plugin parameter "sourceFormat" is set to "asciidoc"
+    And the plugin parameter "fileName" is set to "release"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/release.adoc" contains "= Test Plan"
+    And the file "${tmp}/target/test-plans/release.adoc" contains "* *Given* the system is running"
+    And the file "${tmp}/target/test-plans/release.html" starts with "<!DOCTYPE html>"
+    And the file "${tmp}/target/test-plans/release.html" contains "<h1>Test Plan</h1>"
+    And the file "${tmp}/target/test-plans/release.pdf" starts with "%PDF-"
+    And the PDF file "${tmp}/target/test-plans/release.pdf" contains text "Test Plan"
+    And the PDF file "${tmp}/target/test-plans/release.pdf" contains text "Login"
+
+  Scenario: Do not write any output when one format is unknown
+    Given the plugin parameter "format" is set to "markdown,xml"
+    When I run the plugin goal
+    Then the plugin fails with an error
+    And the error message mentions "Unknown format"
+    And the file "${tmp}/target/test-plans/test-plan.md" does not exist
+    And the file "${tmp}/target/test-plans/test-plan.pdf" does not exist
+
   Scenario: Generate an HTML test plan from Markdown
     Given the plugin parameter "format" is set to "html"
     When I run the plugin goal

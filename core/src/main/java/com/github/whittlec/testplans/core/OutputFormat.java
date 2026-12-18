@@ -1,5 +1,7 @@
 package com.github.whittlec.testplans.core;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -10,6 +12,8 @@ public enum OutputFormat {
     ASCIIDOC("adoc"),
     HTML("html"),
     PDF("pdf");
+
+    private static final String FORMAT_HINT = "Use markdown, asciidoc, html or pdf.";
 
     private final String extension;
 
@@ -35,8 +39,7 @@ public enum OutputFormat {
      */
     public static OutputFormat parse(String value) {
         if (value == null) {
-            throw new IllegalArgumentException(
-                    "No format given. Use markdown, asciidoc, html or pdf.");
+            throw new IllegalArgumentException("No format given. " + FORMAT_HINT);
         }
         String key = value.trim().toLowerCase(Locale.ROOT);
         switch (key) {
@@ -54,8 +57,24 @@ public enum OutputFormat {
                 return PDF;
             default:
                 throw new IllegalArgumentException("Unknown format '" + value
-                        + "'. Use markdown, asciidoc, html or pdf.");
+                        + "'. " + FORMAT_HINT);
         }
+    }
+
+    /**
+     * Parses a comma-separated list of format names or aliases, ignoring case.
+     *
+     * @throws IllegalArgumentException if any value is not a known format
+     */
+    public static List<OutputFormat> parseList(String value) {
+        if (value == null) {
+            throw new IllegalArgumentException("No format given. " + FORMAT_HINT);
+        }
+        List<OutputFormat> formats = new ArrayList<>();
+        for (String part : value.split(",")) {
+            formats.add(parse(part));
+        }
+        return formats;
     }
 
     DocumentWriter createWriter() {

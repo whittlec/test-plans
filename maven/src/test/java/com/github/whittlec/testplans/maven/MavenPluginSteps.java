@@ -164,12 +164,13 @@ public class MavenPluginSteps {
 
     @Then("the build log contains {string}")
     public void theBuildLogContains(String expected) {
+        String resolved = resolve(expected);
         for (String message : logMessages) {
-            if (message.contains(expected)) {
+            if (message.contains(resolved)) {
                 return;
             }
         }
-        throw new AssertionError("Build log did not contain: " + expected + "\nActual: " + logMessages);
+        throw new AssertionError("Build log did not contain: " + resolved + "\nActual: " + logMessages);
     }
 
     private class CapturingLog implements Log {

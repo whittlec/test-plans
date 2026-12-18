@@ -22,11 +22,6 @@
     <dependencies>
         <dependency>
             <groupId>com.github.whittlec</groupId>
-            <artifactId>test-plans-cli</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.github.whittlec</groupId>
             <artifactId>test-plans-core</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>
@@ -69,81 +64,24 @@
                 </executions>
             </plugin>
             <plugin>
-                <groupId>org.codehaus.mojo</groupId>
-                <artifactId>exec-maven-plugin</artifactId>
-                <version>${exec.maven.plugin.version}</version>
-                <configuration>
-                    <skip>${testPlans.skip}</skip>
-                    <executable>java</executable>
-                    <arguments>
-                        <argument>-classpath</argument>
-                        <classpath/>
-                        <argument>com.github.whittlec.testplans.cli.Main</argument>
-                        <argument>-i</argument>
-                        <argument>${project.build.directory}/features</argument>
-                    </arguments>
-                </configuration>
+                <groupId>com.github.whittlec</groupId>
+                <artifactId>test-plans-maven-plugin</artifactId>
+                <version>${project.version}</version>
                 <executions>
                     <execution>
-                        <id>test-plan-markdown</id>
+                        <id>render-test-plan</id>
                         <phase>verify</phase>
                         <goals>
-                            <goal>exec</goal>
+                            <goal>generate</goal>
                         </goals>
                         <configuration>
-                            <arguments combine.children="append">
-                                <argument>-f</argument>
-                                <argument>markdown</argument>
-                                <argument>-o</argument>
-                                <argument>${project.build.directory}/test-plans/test-plan.md</argument>
-                            </arguments>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>test-plan-asciidoc</id>
-                        <phase>verify</phase>
-                        <goals>
-                            <goal>exec</goal>
-                        </goals>
-                        <configuration>
-                            <arguments combine.children="append">
-                                <argument>-f</argument>
-                                <argument>asciidoc</argument>
-                                <argument>-o</argument>
-                                <argument>${project.build.directory}/test-plans/test-plan.adoc</argument>
-                            </arguments>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>test-plan-html</id>
-                        <phase>verify</phase>
-                        <goals>
-                            <goal>exec</goal>
-                        </goals>
-                        <configuration>
-                            <arguments combine.children="append">
-                                <argument>-f</argument>
-                                <argument>html</argument>
-                                <argument>-o</argument>
-                                <argument>${project.build.directory}/test-plans/test-plan.html</argument>
-                            </arguments>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>test-plan-pdf</id>
-                        <phase>verify</phase>
-                        <goals>
-                            <goal>exec</goal>
-                        </goals>
-                        <configuration>
-                            <arguments combine.children="append">
-                                <argument>-f</argument>
-                                <argument>pdf</argument>
-                                <argument>-s</argument>
-                                <argument>asciidoc</argument>
-                                <argument>-o</argument>
-                                <argument>${project.build.directory}/test-plans/test-plan.pdf</argument>
-                            </arguments>
+                            <features>${project.build.directory}/features</features>
+                            <outputDirectory>${project.build.directory}/test-plans</outputDirectory>
+                            <fileName>test-plan</fileName>
+                            <format>markdown,asciidoc,html,pdf</format>
+                            <sourceFormat>asciidoc</sourceFormat>
+                            <title>Test Plan</title>
+                            <skip>${testPlans.skip}</skip>
                         </configuration>
                     </execution>
                 </executions>

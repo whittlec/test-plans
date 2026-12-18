@@ -39,7 +39,8 @@ public class GenerateTestPlanMojo extends AbstractMojo {
     private String fileName;
 
     /**
-     * Output format: markdown, asciidoc, html or pdf.
+     * Output format or a comma-separated list of formats: markdown, asciidoc,
+     * html or pdf. Each format writes a file with its own extension.
      */
     @Parameter(defaultValue = "markdown", property = "testPlans.format", required = true)
     private String format;
@@ -70,7 +71,7 @@ public class GenerateTestPlanMojo extends AbstractMojo {
         }
 
         try {
-            OutputFormat outputFormat = OutputFormat.parse(format);
+            List<OutputFormat> outputFormats = OutputFormat.parseList(format);
             OutputFormat parsedSourceFormat = OutputFormat.parse(sourceFormat);
             if (!parsedSourceFormat.isMarkup()) {
                 throw new IllegalArgumentException("Source format must be markdown or asciidoc.");
@@ -81,9 +82,14 @@ public class GenerateTestPlanMojo extends AbstractMojo {
                 return;
             }
 
-            Path outputFile = new File(outputDirectory, fileName + "." + outputFormat.getExtension()).toPath();
-            new TestPlanGenerator().write(featureFiles, outputFormat, title, parsedSourceFormat, outputFile);
-            getLog().info("Wrote test plan with " + featureFiles.size() + " feature file(s) to " + outputFile);
+            TestPlanGenerator generator = new TestPlanGenerator();
+            for (OutputFormat outputFormat : outputFormats) {
+                Path outputFile = new File(outputDirectory,
+                        fileName + "." + outputFormat.getExtension()).toPath();
+                generator.write(featureFiles, outputFormat, title, parsedSourceFormat, outputFile);
+                getLog().info("Wrote test plan with " + featureFiles.size()
+                        + " feature file(s) to " + outputFile);
+            }
         } catch (RuntimeException e) {
             throw new MojoExecutionException(e.getMessage(), e);
         }
