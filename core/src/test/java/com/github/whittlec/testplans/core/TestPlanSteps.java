@@ -1,0 +1,217 @@
+package com.github.whittlec.testplans.core;
+
+import io.cucumber.java.After;
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+public class TestPlanSteps {
+
+    private Path tempDir;
+    private Path lastFeatureFile;
+    private String testPlan;
+    private Path outputFile;
+    private Exception error;
+    private List<Path> foundFiles = new ArrayList<>();
+
+    @After
+    public void cleanUp() throws IOException {
+        if (tempDir != null) {
+            try (Stream<Path> paths = Files.walk(tempDir)) {
+                paths.sorted(Comparator.reverseOrder()).forEach(path -> {
+                    try {
+                        Files.deleteIfExists(path);
+                    } catch (IOException ignored) {
+                        // best effort cleanup
+                    }
+                });
+            }
+        }
+    }
+
+    @Given("a temporary directory for test files")
+    public void aTemporaryDirectory() throws IOException {
+        tempDir = Files.createTempDirectory("test-plans-core");
+    }
+
+    @Given("a feature file {string} with content:")
+    public void aFeatureFileWithContent(String name, String content) throws IOException {
+        lastFeatureFile = writeFile(name, content);
+    }
+
+    @Given("a file {string} with content:")
+    public void aFileWithContent(String name, String content) throws IOException {
+        writeFile(name, content);
+    }
+
+    private Path writeFile(String name, String content) throws IOException {
+        Path path = tempDir.resolve(name);
+        if (path.getParent() != null) {
+            Files.createDirectories(path.getParent());
+        }
+        Files.write(path, content.getBytes(StandardCharsets.UTF_8));
+        return path;
+    }
+
+    @When("I generate a test plan in {string} format")
+    public void generateTestPlan(String format) {
+        testPlan = new TestPlanGenerator()
+                .generate(Collections.singletonList(lastFeatureFile), OutputFormat.parse(format));
+    }
+
+    @When("I generate a test plan in {string} format with title {string}")
+    public void generateTestPlanWithTitle(String format, String title) {
+        testPlan = new TestPlanGenerator()
+                .generate(Collections.singletonList(lastFeatureFile), OutputFormat.parse(format), title);
+    }
+
+    @When("I generate a test plan for all feature files in {string} format")
+    public void generateTestPlanForAllFeatureFiles(String format) {
+        List<Path> files = TestPlanGenerator.findFeatureFiles(tempDir);
+        testPlan = new TestPlanGenerator().generate(files, OutputFormat.parse(format));
+    }
+
+    @When("I generate a test plan in {string} format from {string}")
+    public void generateTestPlanFrom(String format, String sourceFormat) {
+        testPlan = new TestPlanGenerator().generate(Collections.singletonList(lastFeatureFile),
+                OutputFormat.parse(format), TestPlanGenerator.DEFAULT_TITLE,
+                OutputFormat.parse(sourceFormat));
+    }
+
+    @When("I write a test plan in {string} format from {string} to {string}")
+    public void writeTestPlanFrom(String format, String sourceFormat, String fileName) {
+        outputFile = tempDir.resolve(fileName);
+        new TestPlanGenerator().write(Collections.singletonList(lastFeatureFile),
+                OutputFormat.parse(format), TestPlanGenerator.DEFAULT_TITLE,
+                OutputFormat.parse(sourceFormat), outputFile);
+    }
+
+    @When("I try to generate a test plan in {string} format from {string}")
+    public void tryToGenerateTestPlanFrom(String format, String sourceFormat) {
+        error = null;
+        try {
+            generateTestPlanFrom(format, sourceFormat);
+        } catch (Exception e) {
+            error = e;
+        }
+    }
+
+    @When("I try to generate a test plan in {string} format")
+    public void tryToGenerateTestPlan(String format) {
+        error = null;
+        try {
+            generateTestPlan(format);
+        } catch (Exception e) {
+            error = e;
+        }
+    }
+
+    @When("I try to parse the output format {string}")
+    public void tryToParseFormat(String format) {
+        error = null;
+        try {
+            OutputFormat.parse(format);
+        } catch (Exception e) {
+            error = e;
+        }
+    }
+
+    @When("I search for feature files in the temporary directory")
+    public void searchForFeatureFiles() {
+        foundFiles = TestPlanGenerator.findFeatureFiles(tempDir);
+    }
+
+    @Then("the test plan starts with {string}")
+    public void theTestPlanStartsWith(String expected) {
+        assertNotNull(testPlan, "No test plan was generated");
+        assertTrue(testPlan.startsWith(expected),
+                "Test plan did not start with: " + expected + "\nActual:\n" + testPlan);
+    }
+
+    @Then("the test plan contains {string}")
+    public void theTestPlanContains(String expected) {
+        theTestPlanContainsBlock(expected);
+    }
+
+    @Then("the test plan contains this block:")
+    public void theTestPlanContainsBlock(String expected) {
+        assertNotNull(testPlan, "No test plan was generated");
+        assertTrue(testPlan.contains(expected),
+                "Test plan did not contain: " + expected + "\nActual:\n" + testPlan);
+    }
+
+    @Then("generation fails with an error")
+    public void generationFailsWithAnError() {
+        assertNotNull(error, "Expected generation to fail");
+        assertTrue(error instanceof TestPlanException,
+                "Expected TestPlanException but got: " + error);
+    }
+
+    @Then("an error is reported")
+    public void anErrorIsReported() {
+        assertTrue(error instanceof IllegalArgumentException,
+                "Expected IllegalArgumentException but got: " + error);
+    }
+
+    @Then("the error message mentions {string}")
+    public void theErrorMessageMentions(String expected) {
+        assertNotNull(error, "Expected an error");
+        assertNotNull(error.getMessage(), "Error message is missing");
+        assertTrue(error.getMessage().contains(expected),
+                "Error message did not contain: " + expected + "\nActual: " + error.getMessage());
+    }
+
+    @Then("the output file {string} starts with {string}")
+    public void theOutputFileStartsWith(String name, String expected) throws IOException {
+        Path file = tempDir.resolve(name);
+        assertTrue(Files.isRegularFile(file), "Expected file to exist: " + file);
+        String content = new String(Files.readAllBytes(file), StandardCharsets.ISO_8859_1);
+        assertTrue(content.startsWith(expected),
+                "File " + file + " did not start with: " + expected);
+    }
+
+    @Then("the output file {string} contains PDF text {string}")
+    public void theOutputFileContainsPdfText(String name, String expected) throws IOException {
+        Path file = tempDir.resolve(name);
+        assertTrue(Files.isRegularFile(file), "Expected file to exist: " + file);
+        try (PDDocument document = PDDocument.load(file.toFile())) {
+            String text = new PDFTextStripper().getText(document);
+            assertTrue(text.contains(expected),
+                    "PDF text did not contain: " + expected + "\nActual:\n" + text);
+        }
+    }
+
+    @Then("the feature file list contains {string}")
+    public void theFeatureFileListContains(String name) {
+        boolean found = foundFiles.stream()
+                .anyMatch(path -> path.getFileName().toString().equals(name));
+        if (!found) {
+            fail("Expected feature file list to contain " + name + " but got " + foundFiles);
+        }
+    }
+
+    @Then("the feature file list does not contain {string}")
+    public void theFeatureFileListDoesNotContain(String name) {
+        boolean found = foundFiles.stream()
+                .anyMatch(path -> path.getFileName().toString().equals(name));
+        if (found) {
+            fail("Expected feature file list not to contain " + name + " but got " + foundFiles);
+        }
+    }
+}

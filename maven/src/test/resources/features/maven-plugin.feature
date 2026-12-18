@@ -1,0 +1,171 @@
+Feature: Generate test plans with the Maven plugin
+  As a Maven user
+  I want the test-plans plugin to generate test plan documents during my build
+  So that my project has a readable test plan
+
+  Background:
+    Given a temporary project directory with feature file "login.feature" containing:
+      """
+      @feature-tag
+      Feature: Login
+        Scenario: Valid login
+          Given the system is running
+      """
+
+  Scenario: Generate a Markdown test plan with default settings
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "# Test Plan"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "## Login"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "Tags: @feature-tag"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "* **Given** the system is running"
+
+  Scenario: Include backgrounds and rules in a Markdown test plan
+    Given a feature file "rules.feature" containing:
+      """
+      Feature: Rules and backgrounds
+        Background:
+          Given the system is ready
+
+        Rule: First rule
+          Background:
+            Given the rule is ready
+
+          Scenario: Rule scenario
+            When the rule runs
+            Then the rule passes
+      """
+    And the plugin parameter "features" is set to "${tmp}/src/test/resources/rules.feature"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "## Rules and backgrounds"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "### Background"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "### Rule: First rule"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "#### Background"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "#### Rule scenario"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "* **Given** the system is ready"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "* **Given** the rule is ready"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "* **When** the rule runs"
+
+  Scenario: Include backgrounds and rules in an AsciiDoc test plan
+    Given a feature file "rules.feature" containing:
+      """
+      Feature: Rules and backgrounds
+        Background:
+          Given the system is ready
+
+        Rule: First rule
+          Background:
+            Given the rule is ready
+
+          Scenario: Rule scenario
+            When the rule runs
+            Then the rule passes
+      """
+    And the plugin parameter "features" is set to "${tmp}/src/test/resources/rules.feature"
+    And the plugin parameter "format" is set to "asciidoc"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.adoc" contains "== Rules and backgrounds"
+    And the file "${tmp}/target/test-plans/test-plan.adoc" contains "=== Background"
+    And the file "${tmp}/target/test-plans/test-plan.adoc" contains "=== Rule: First rule"
+    And the file "${tmp}/target/test-plans/test-plan.adoc" contains "==== Background"
+    And the file "${tmp}/target/test-plans/test-plan.adoc" contains "==== Rule scenario"
+    And the file "${tmp}/target/test-plans/test-plan.adoc" contains "* *Given* the system is ready"
+    And the file "${tmp}/target/test-plans/test-plan.adoc" contains "* *Given* the rule is ready"
+    And the file "${tmp}/target/test-plans/test-plan.adoc" contains "* *When* the rule runs"
+
+  Scenario: Generate an AsciiDoc test plan in a custom directory
+    Given the plugin parameter "format" is set to "asciidoc"
+    And the plugin parameter "fileName" is set to "plan"
+    And the plugin parameter "outputDirectory" is set to "${tmp}/docs"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/docs/plan.adoc" contains "= Test Plan"
+    And the file "${tmp}/docs/plan.adoc" contains "== Login"
+    And the file "${tmp}/docs/plan.adoc" contains "* *Given* the system is running"
+
+  Scenario: Use a custom document title
+    Given the plugin parameter "title" is set to "Release Test Plan"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "# Release Test Plan"
+
+  Scenario: Skip the test plan generation
+    Given the plugin parameter "skip" is set to "true"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.md" does not exist
+    And the build log contains "skipped"
+
+  Scenario: Generate test plans from a custom feature directory
+    Given a feature file "extra.feature" containing:
+      """
+      Feature: Extra
+        Scenario: Extra scenario
+          Given an extra step
+      """
+    And the plugin parameter "features" is set to "${tmp}/src/test/resources"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "## Login"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "## Extra"
+
+  Scenario: Generate an HTML test plan from Markdown
+    Given the plugin parameter "format" is set to "html"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.html" starts with "<!DOCTYPE html>"
+    And the file "${tmp}/target/test-plans/test-plan.html" contains "<h1>Test Plan</h1>"
+    And the file "${tmp}/target/test-plans/test-plan.html" contains "<h2>Login</h2>"
+    And the file "${tmp}/target/test-plans/test-plan.html" contains "<strong>Given</strong> the system is running"
+
+  Scenario: Generate a PDF test plan from AsciiDoc
+    Given the plugin parameter "format" is set to "pdf"
+    And the plugin parameter "sourceFormat" is set to "asciidoc"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.pdf" starts with "%PDF-"
+    And the PDF file "${tmp}/target/test-plans/test-plan.pdf" contains text "Test Plan"
+    And the PDF file "${tmp}/target/test-plans/test-plan.pdf" contains text "Login"
+    And the PDF file "${tmp}/target/test-plans/test-plan.pdf" contains text "Given the system is running"
+
+  Scenario: Reject a source format that is not markup
+    Given the plugin parameter "format" is set to "html"
+    And the plugin parameter "sourceFormat" is set to "html"
+    When I run the plugin goal
+    Then the plugin fails with an error
+    And the error message mentions "Source format must be markdown or asciidoc"
+    And the file "${tmp}/target/test-plans/test-plan.html" does not exist
+
+  Scenario: Reject an unknown output format
+    Given the plugin parameter "format" is set to "xml"
+    When I run the plugin goal
+    Then the plugin fails with an error
+    And the error message mentions "Unknown format"
+    And the file "${tmp}/target/test-plans/test-plan.md" does not exist
+
+  Scenario: Reject a missing feature directory
+    Given the plugin parameter "features" is set to "${tmp}/missing"
+    When I run the plugin goal
+    Then the plugin fails with an error
+    And the error message mentions "Input does not exist"
+    And the file "${tmp}/target/test-plans/test-plan.md" does not exist
+
+  Scenario: Warn when there are no feature files
+    Given an empty directory "empty"
+    And the plugin parameter "features" is set to "${tmp}/empty"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the build log contains "No .feature files found"
+    And the file "${tmp}/target/test-plans/test-plan.md" does not exist
+
+  Scenario: Reject invalid Gherkin
+    Given a feature file "broken.feature" containing:
+      """
+      Featur: Broken
+      """
+    When I run the plugin goal
+    Then the plugin fails with an error
+    And the error message mentions "Invalid Gherkin"
+    And the file "${tmp}/target/test-plans/test-plan.md" does not exist

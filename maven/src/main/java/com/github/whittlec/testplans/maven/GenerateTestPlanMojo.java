@@ -1,0 +1,91 @@
+package com.github.whittlec.testplans.maven;
+
+import com.github.whittlec.testplans.core.OutputFormat;
+import com.github.whittlec.testplans.core.TestPlanGenerator;
+import org.apache.maven.plugin.AbstractMojo;
+import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.maven.plugins.annotations.LifecyclePhase;
+import org.apache.maven.plugins.annotations.Mojo;
+import org.apache.maven.plugins.annotations.Parameter;
+
+import java.io.File;
+import java.nio.file.Path;
+import java.util.List;
+
+/**
+ * Generates a test plan document from the Gherkin feature files of a project.
+ */
+@Mojo(name = "generate", defaultPhase = LifecyclePhase.PROCESS_TEST_RESOURCES, requiresProject = true)
+public class GenerateTestPlanMojo extends AbstractMojo {
+
+    /**
+     * Feature file or directory to read. A directory is searched for .feature files.
+     */
+    @Parameter(defaultValue = "${project.basedir}/src/test/resources",
+            property = "testPlans.features", required = true)
+    private File features;
+
+    /**
+     * Directory for the generated document.
+     */
+    @Parameter(defaultValue = "${project.build.directory}/test-plans",
+            property = "testPlans.outputDirectory", required = true)
+    private File outputDirectory;
+
+    /**
+     * File name of the generated document, without extension.
+     */
+    @Parameter(defaultValue = "test-plan", property = "testPlans.fileName", required = true)
+    private String fileName;
+
+    /**
+     * Output format: markdown, asciidoc, html or pdf.
+     */
+    @Parameter(defaultValue = "markdown", property = "testPlans.format", required = true)
+    private String format;
+
+    /**
+     * Source format for HTML and PDF output: markdown or asciidoc.
+     */
+    @Parameter(defaultValue = "markdown", property = "testPlans.sourceFormat")
+    private String sourceFormat;
+
+    /**
+     * Title of the generated document.
+     */
+    @Parameter(defaultValue = "Test Plan", property = "testPlans.title")
+    private String title;
+
+    /**
+     * Skip the generation.
+     */
+    @Parameter(defaultValue = "false", property = "testPlans.skip")
+    private boolean skip;
+
+    @Override
+    public void execute() throws MojoExecutionException {
+        if (skip) {
+            getLog().info("Test plan generation is skipped.");
+            return;
+        }
+
+        try {
+            OutputFormat outputFormat = OutputFormat.parse(format);
+            OutputFormat parsedSourceFormat = OutputFormat.parse(sourceFormat);
+            if (!parsedSourceFormat.isMarkup()) {
+                throw new IllegalArgumentException("Source format must be markdown or asciidoc.");
+            }
+            List<Path> featureFiles = TestPlanGenerator.findFeatureFiles(features.toPath());
+            if (featureFiles.isEmpty()) {
+                getLog().warn("No .feature files found in " + features);
+                return;
+            }
+
+            Path outputFile = new File(outputDirectory, fileName + "." + outputFormat.getExtension()).toPath();
+            new TestPlanGenerator().write(featureFiles, outputFormat, title, parsedSourceFormat, outputFile);
+            getLog().info("Wrote test plan with " + featureFiles.size() + " feature file(s) to " + outputFile);
+        } catch (RuntimeException e) {
+            throw new MojoExecutionException(e.getMessage(), e);
+        }
+    }
+}

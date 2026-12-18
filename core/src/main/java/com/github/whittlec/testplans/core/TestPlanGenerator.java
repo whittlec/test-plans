@@ -1,0 +1,154 @@
+package com.github.whittlec.testplans.core;
+
+import io.cucumber.gherkin.GherkinParser;
+import io.cucumber.messages.types.Envelope;
+import io.cucumber.messages.types.GherkinDocument;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * Generates test plan documents from Gherkin feature files.
+ */
+public class TestPlanGenerator {
+
+    public static final String DEFAULT_TITLE = "Test Plan";
+    private static final OutputFormat DEFAULT_SOURCE_FORMAT = OutputFormat.MARKDOWN;
+
+    public String generate(List<Path> featureFiles, OutputFormat format) {
+        return generate(featureFiles, format, DEFAULT_TITLE, DEFAULT_SOURCE_FORMAT);
+    }
+
+    public String generate(List<Path> featureFiles, OutputFormat format, String title) {
+        return generate(featureFiles, format, title, DEFAULT_SOURCE_FORMAT);
+    }
+
+    public String generate(List<Path> featureFiles, OutputFormat format, String title,
+                           OutputFormat sourceFormat) {
+        if (format == OutputFormat.PDF) {
+            throw new IllegalArgumentException(
+                    "PDF output is binary. Use generateBytes or write.");
+        }
+        return new String(generateBytes(featureFiles, format, title, sourceFormat),
+                StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Generates a test plan document. Markdown and AsciiDoc output are written in the
+     * requested format. HTML and PDF output are converted from the given source format
+     * (Markdown or AsciiDoc).
+     */
+    public byte[] generateBytes(List<Path> featureFiles, OutputFormat format, String title,
+                                OutputFormat sourceFormat) {
+        if (format == null) {
+            throw new IllegalArgumentException("A format is required.");
+        }
+        if (featureFiles == null || featureFiles.isEmpty()) {
+            throw new TestPlanException("No feature files to process.");
+        }
+
+        OutputFormat markupFormat;
+        if (format.isMarkup()) {
+            markupFormat = format;
+        } else {
+            if (sourceFormat == null || !sourceFormat.isMarkup()) {
+                throw new IllegalArgumentException(
+                        "Source format must be markdown or asciidoc.");
+            }
+            markupFormat = sourceFormat;
+        }
+
+        List<GherkinDocument> documents = new ArrayList<>();
+        for (Path featureFile : featureFiles) {
+            documents.add(parse(featureFile));
+        }
+        String markup = new TestPlanRenderer().render(documents, markupFormat, title);
+
+        DocumentConverter converter = new DocumentConverter();
+        if (format == OutputFormat.HTML) {
+            return converter.toHtml(markup, markupFormat).getBytes(StandardCharsets.UTF_8);
+        }
+        if (format == OutputFormat.PDF) {
+            return converter.toPdf(markup, markupFormat);
+        }
+        return markup.getBytes(StandardCharsets.UTF_8);
+    }
+
+    public void write(List<Path> featureFiles, OutputFormat format, String title,
+                      OutputFormat sourceFormat, Path outputFile) {
+        byte[] content = generateBytes(featureFiles, format, title, sourceFormat);
+        try {
+            Path parent = outputFile.toAbsolutePath().getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            Files.write(outputFile, content);
+        } catch (IOException e) {
+            throw new TestPlanException("Cannot write " + outputFile + ": " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Returns the feature files for the given input. A directory is searched for
+     * files that end with {@code .feature}. The result is sorted.
+     */
+    public static List<Path> findFeatureFiles(Path input) {
+        if (input == null || !Files.exists(input)) {
+            throw new TestPlanException("Input does not exist: " + input);
+        }
+        if (!Files.isDirectory(input)) {
+            return Collections.singletonList(input);
+        }
+        try (Stream<Path> paths = Files.walk(input)) {
+            return paths
+                    .filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString().endsWith(".feature"))
+                    .sorted(Comparator.comparing(Path::toString))
+                    .collect(Collectors.toList());
+        } catch (IOException e) {
+            throw new TestPlanException("Cannot read directory " + input + ": " + e.getMessage(), e);
+        }
+    }
+
+    private GherkinDocument parse(Path featureFile) {
+        GherkinParser parser = GherkinParser.builder()
+                .includeSource(false)
+                .includePickles(false)
+                .includeGherkinDocument(true)
+                .build();
+
+        List<Envelope> envelopes;
+        try (Stream<Envelope> stream = parser.parse(featureFile)) {
+            envelopes = stream.collect(Collectors.toList());
+        } catch (IOException e) {
+            throw new TestPlanException("Cannot read " + featureFile + ": " + e.getMessage(), e);
+        }
+
+        List<String> errors = new ArrayList<>();
+        GherkinDocument document = null;
+        for (Envelope envelope : envelopes) {
+            if (envelope.getParseError().isPresent()) {
+                errors.add(envelope.getParseError().get().getMessage());
+            }
+            if (envelope.getGherkinDocument().isPresent()) {
+                document = envelope.getGherkinDocument().get();
+            }
+        }
+        if (!errors.isEmpty()) {
+            throw new TestPlanException("Invalid Gherkin in " + featureFile + ":\n"
+                    + String.join("\n", errors));
+        }
+        if (document == null || !document.getFeature().isPresent()) {
+            throw new TestPlanException("No feature found in " + featureFile);
+        }
+        return document;
+    }
+}

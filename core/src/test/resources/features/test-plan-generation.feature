@@ -1,0 +1,155 @@
+Feature: Generate a test plan from Gherkin feature files
+  As a user of the core library
+  I want to turn Gherkin feature files into test plan documents
+  So that I can review the tests in a readable form
+
+  Background:
+    Given a temporary directory for test files
+
+  Scenario: Generate a Markdown test plan from a feature file
+    Given a feature file "login.feature" with content:
+      """
+      @feature-tag
+      Feature: Login
+        Users can log in to the system.
+
+        Background:
+          Given the system is running
+
+        @smoke
+        Scenario: Valid login
+          When the user enters "alice" and "secret"
+          Then the user sees the dashboard
+      """
+    When I generate a test plan in "markdown" format
+    Then the test plan starts with "# Test Plan"
+    And the test plan contains "## Login"
+    And the test plan contains "Tags: @feature-tag"
+    And the test plan contains "### Background"
+    And the test plan contains "* **Given** the system is running"
+    And the test plan contains "### Valid login"
+    And the test plan contains "Tags: @smoke"
+    And the test plan contains "* **When** the user enters \"alice\" and \"secret\""
+    And the test plan contains "* **Then** the user sees the dashboard"
+
+  Scenario: Generate an AsciiDoc test plan from a feature file
+    Given a feature file "login.feature" with content:
+      """
+      Feature: Login
+        Scenario: Valid login
+          Given the system is running
+      """
+    When I generate a test plan in "asciidoc" format
+    Then the test plan starts with "= Test Plan"
+    And the test plan contains "== Login"
+    And the test plan contains "=== Valid login"
+    And the test plan contains "* *Given* the system is running"
+
+  Scenario: Include scenario outlines, examples, doc strings and data tables
+    Given a feature file "outline.feature" with content:
+      """
+      Feature: Outline
+        Scenario Outline: Add items
+          Given the cart has <count> items
+            \"\"\"
+            a cart doc
+            \"\"\"
+          And the cart contains:
+            | item | count |
+            | book | 2     |
+          Then the total is <total>
+
+          Examples:
+            | count | total |
+            | 1     | 10    |
+      """
+    When I generate a test plan in "markdown" format
+    Then the test plan contains "### Add items"
+    And the test plan contains "#### Examples"
+    And the test plan contains "| count | total |"
+    And the test plan contains "| --- | --- |"
+    And the test plan contains "| 1 | 10 |"
+    And the test plan contains this block:
+      """
+      ```
+      a cart doc
+      ```
+      """
+    And the test plan contains "| item | count |"
+    And the test plan contains "| book | 2 |"
+
+  Scenario: Render rules and backgrounds in AsciiDoc
+    Given a feature file "rules.feature" with content:
+      """
+      Feature: Rules
+        Rule: First rule
+          Background:
+            Given the system is ready
+
+          Scenario: Rule scenario
+            When the rule runs
+            Then the rule passes
+      """
+    When I generate a test plan in "asciidoc" format
+    Then the test plan contains "=== Rule: First rule"
+    And the test plan contains "==== Background"
+    And the test plan contains "==== Rule scenario"
+    And the test plan contains "* *When* the rule runs"
+
+  Scenario: Combine multiple feature files in one document
+    Given a feature file "first.feature" with content:
+      """
+      Feature: First
+        Scenario: One
+          Given step one
+      """
+    And a feature file "second.feature" with content:
+      """
+      Feature: Second
+        Scenario: Two
+          Given step two
+      """
+    When I generate a test plan for all feature files in "markdown" format
+    Then the test plan contains "## First"
+    And the test plan contains "### One"
+    And the test plan contains "## Second"
+    And the test plan contains "### Two"
+
+  Scenario: Use a custom document title
+    Given a feature file "login.feature" with content:
+      """
+      Feature: Login
+        Scenario: Valid login
+          Given the system is running
+      """
+    When I generate a test plan in "markdown" format with title "Release Test Plan"
+    Then the test plan starts with "# Release Test Plan"
+
+  Scenario: Reject invalid Gherkin
+    Given a feature file "broken.feature" with content:
+      """
+      Featur: Broken
+      """
+    When I try to generate a test plan in "markdown" format
+    Then generation fails with an error
+    And the error message mentions "Invalid Gherkin"
+
+  Scenario: Reject an unknown output format
+    When I try to parse the output format "xml"
+    Then an error is reported
+    And the error message mentions "Unknown format"
+
+  Scenario: Find feature files in a directory
+    Given a feature file "sub/first.feature" with content:
+      """
+      Feature: First
+        Scenario: One
+          Given step one
+      """
+    And a file "sub/notes.txt" with content:
+      """
+      not a feature
+      """
+    When I search for feature files in the temporary directory
+    Then the feature file list contains "first.feature"
+    And the feature file list does not contain "notes.txt"

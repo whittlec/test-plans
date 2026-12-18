@@ -1,0 +1,255 @@
+Feature: Generate test plans from the command line
+  As a user
+  I want to run the test plan generator from the command line
+  So that I can create test plan documents from my feature files
+
+  Background:
+    Given a temporary working directory with feature file "login.feature" containing:
+      """
+      @feature-tag
+      Feature: Login
+        Scenario: Valid login
+          Given the system is running
+      """
+
+  Scenario: Write a Markdown test plan to standard output by default
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+    Then the exit code is 0
+    And standard output starts with "# Test Plan"
+    And standard output contains "## Login"
+    And standard output contains "* **Given** the system is running"
+
+  Scenario: Write an AsciiDoc test plan to a file
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -o | ${tmp}/out/plan.adoc |
+      | -f | asciidoc |
+    Then the exit code is 0
+    And the file "${tmp}/out/plan.adoc" contains "= Test Plan"
+    And the file "${tmp}/out/plan.adoc" contains "== Login"
+    And the file "${tmp}/out/plan.adoc" contains "* *Given* the system is running"
+
+  Scenario: Include backgrounds and rules in an AsciiDoc test plan
+    Given a feature file "rules.feature" containing:
+      """
+      Feature: Rules and backgrounds
+        Background:
+          Given the system is ready
+
+        Rule: First rule
+          Background:
+            Given the rule is ready
+
+          Scenario: Rule scenario
+            When the rule runs
+            Then the rule passes
+      """
+    When I run the CLI with arguments:
+      | -i | ${tmp}/rules.feature |
+      | -f | asciidoc |
+    Then the exit code is 0
+    And standard output contains "== Rules and backgrounds"
+    And standard output contains "=== Background"
+    And standard output contains "=== Rule: First rule"
+    And standard output contains "==== Background"
+    And standard output contains "==== Rule scenario"
+    And standard output contains "* *Given* the system is ready"
+    And standard output contains "* *Given* the rule is ready"
+    And standard output contains "* *When* the rule runs"
+
+  Scenario: Include backgrounds and rules in a Markdown test plan
+    Given a feature file "rules.feature" containing:
+      """
+      Feature: Rules and backgrounds
+        Background:
+          Given the system is ready
+
+        Rule: First rule
+          Background:
+            Given the rule is ready
+
+          Scenario: Rule scenario
+            When the rule runs
+            Then the rule passes
+      """
+    When I run the CLI with arguments:
+      | -i | ${tmp}/rules.feature |
+    Then the exit code is 0
+    And standard output contains "## Rules and backgrounds"
+    And standard output contains "### Background"
+    And standard output contains "### Rule: First rule"
+    And standard output contains "#### Background"
+    And standard output contains "#### Rule scenario"
+    And standard output contains "* **Given** the system is ready"
+    And standard output contains "* **Given** the rule is ready"
+    And standard output contains "* **When** the rule runs"
+
+  Scenario: Use long options with equals signs
+    When I run the CLI with arguments:
+      | --input=${tmp}/login.feature |
+      | --output=${tmp}/plan.adoc |
+      | --format=asciidoc |
+    Then the exit code is 0
+    And the file "${tmp}/plan.adoc" contains "= Test Plan"
+    And the file "${tmp}/plan.adoc" contains "== Login"
+
+  Scenario: Use a custom document title
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -t | Release Test Plan |
+    Then the exit code is 0
+    And standard output starts with "# Release Test Plan"
+
+  Scenario: Read all feature files from a directory
+    Given a feature file "extra.feature" containing:
+      """
+      Feature: Extra
+        Scenario: Extra scenario
+          Given an extra step
+      """
+    When I run the CLI with arguments:
+      | -i | ${tmp} |
+    Then the exit code is 0
+    And standard output contains "## Login"
+    And standard output contains "## Extra"
+
+  Scenario: Read feature files from multiple inputs
+    Given a feature file "extra.feature" containing:
+      """
+      Feature: Extra
+        Scenario: Extra scenario
+          Given an extra step
+      """
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -i | ${tmp}/extra.feature |
+    Then the exit code is 0
+    And standard output contains "## Login"
+    And standard output contains "## Extra"
+
+  Scenario: Show help
+    When I run the CLI with arguments:
+      | --help |
+    Then the exit code is 0
+    And standard output contains "Usage: test-plan"
+    And standard output contains "Options:"
+
+  Scenario: Reject an unknown option
+    When I run the CLI with arguments:
+      | --unknown |
+    Then the exit code is 2
+    And standard error contains "Unknown option"
+
+  Scenario: Reject a missing option value
+    When I run the CLI with arguments:
+      | -i |
+    Then the exit code is 1
+    And standard error contains "Missing value"
+
+  Scenario: Reject an unknown output format
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -f | xml |
+    Then the exit code is 1
+    And standard error contains "Unknown format"
+
+  Scenario: Reject a missing input path
+    When I run the CLI with arguments:
+      | -i | ${tmp}/missing.feature |
+    Then the exit code is 1
+    And standard error contains "Input does not exist"
+
+  Scenario: Report a directory without feature files
+    Given an empty directory "empty"
+    When I run the CLI with arguments:
+      | -i | ${tmp}/empty |
+    Then the exit code is 1
+    And standard error contains "No .feature files found"
+
+  Scenario: Report invalid Gherkin
+    Given a feature file "broken.feature" containing:
+      """
+      Featur: Broken
+      """
+    When I run the CLI with arguments:
+      | -i | ${tmp}/broken.feature |
+    Then the exit code is 1
+    And standard error contains "Invalid Gherkin"
+
+  Scenario: Do not write an output file when the input is invalid
+    Given a feature file "broken.feature" containing:
+      """
+      Featur: Broken
+      """
+    When I run the CLI with arguments:
+      | -i | ${tmp}/broken.feature |
+      | -o | ${tmp}/plan.md |
+    Then the exit code is 1
+    And standard error contains "Invalid Gherkin"
+    And the file "${tmp}/plan.md" does not exist
+
+  Scenario: Write an HTML test plan from Markdown to a file
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -o | ${tmp}/plan.html |
+      | -f | html |
+    Then the exit code is 0
+    And the file "${tmp}/plan.html" starts with "<!DOCTYPE html>"
+    And the file "${tmp}/plan.html" contains "<h1>Test Plan</h1>"
+    And the file "${tmp}/plan.html" contains "<h2>Login</h2>"
+    And the file "${tmp}/plan.html" contains "<strong>Given</strong> the system is running"
+
+  Scenario: Write an HTML test plan from AsciiDoc to standard output
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -f | html |
+      | -s | asciidoc |
+    Then the exit code is 0
+    And standard output starts with "<!DOCTYPE html>"
+    And standard output contains "<h1>Test Plan</h1>"
+    And standard output contains "Login</h2>"
+
+  Scenario: Write a PDF test plan from Markdown to a file
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -o | ${tmp}/plan.pdf |
+      | -f | pdf |
+    Then the exit code is 0
+    And the file "${tmp}/plan.pdf" starts with "%PDF-"
+    And the PDF file "${tmp}/plan.pdf" contains text "Test Plan"
+    And the PDF file "${tmp}/plan.pdf" contains text "Login"
+    And the PDF file "${tmp}/plan.pdf" contains text "Given the system is running"
+
+  Scenario: Write a PDF test plan from AsciiDoc to a file
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -o | ${tmp}/plan.pdf |
+      | -f | pdf |
+      | --source-format | asciidoc |
+    Then the exit code is 0
+    And the file "${tmp}/plan.pdf" starts with "%PDF-"
+    And the PDF file "${tmp}/plan.pdf" contains text "Test Plan"
+    And the PDF file "${tmp}/plan.pdf" contains text "Login"
+
+  Scenario: Reject PDF output without an output file
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -f | pdf |
+    Then the exit code is 1
+    And standard error contains "PDF output requires an output file"
+
+  Scenario: Reject a source format that is not markup
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -f | html |
+      | -s | html |
+    Then the exit code is 1
+    And standard error contains "Source format must be markdown or asciidoc"
+
+  Scenario: Report a write error for the output file
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -o | ${tmp} |
+    Then the exit code is 1
+    And standard error contains "Error: cannot write output"

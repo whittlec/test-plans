@@ -1,0 +1,71 @@
+package com.github.whittlec.testplans.core;
+
+import java.util.Locale;
+
+/**
+ * The document formats that a test plan can be written in.
+ */
+public enum OutputFormat {
+    MARKDOWN("md"),
+    ASCIIDOC("adoc"),
+    HTML("html"),
+    PDF("pdf");
+
+    private final String extension;
+
+    OutputFormat(String extension) {
+        this.extension = extension;
+    }
+
+    public String getExtension() {
+        return extension;
+    }
+
+    /**
+     * Returns true if the format is a markup format that can be converted to HTML or PDF.
+     */
+    public boolean isMarkup() {
+        return this == MARKDOWN || this == ASCIIDOC;
+    }
+
+    /**
+     * Parses a format name or a common alias, ignoring case.
+     *
+     * @throws IllegalArgumentException if the value is not a known format
+     */
+    public static OutputFormat parse(String value) {
+        if (value == null) {
+            throw new IllegalArgumentException(
+                    "No format given. Use markdown, asciidoc, html or pdf.");
+        }
+        String key = value.trim().toLowerCase(Locale.ROOT);
+        switch (key) {
+            case "markdown":
+            case "md":
+                return MARKDOWN;
+            case "asciidoc":
+            case "ascii":
+            case "adoc":
+                return ASCIIDOC;
+            case "html":
+            case "htm":
+                return HTML;
+            case "pdf":
+                return PDF;
+            default:
+                throw new IllegalArgumentException("Unknown format '" + value
+                        + "'. Use markdown, asciidoc, html or pdf.");
+        }
+    }
+
+    DocumentWriter createWriter() {
+        switch (this) {
+            case MARKDOWN:
+                return new MarkdownWriter();
+            case ASCIIDOC:
+                return new AsciiDocWriter();
+            default:
+                throw new IllegalStateException("Not a markup format: " + this);
+        }
+    }
+}
