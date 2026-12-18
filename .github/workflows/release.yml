@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+          cache: maven
+
+      - run: ./mvnw -B verify
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          JAR=$(find cli/target -maxdepth 1 -type f -name 'test-plans-cli-*.jar' ! -name '*-tests.jar')
+          gh release create "$GITHUB_REF_NAME" \
+            "$JAR" \
+            report/target/test-plans/test-plan.md \
+            report/target/test-plans/test-plan.adoc \
+            report/target/test-plans/test-plan.html \
+            report/target/test-plans/test-plan.pdf \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes

@@ -21,3 +21,14 @@ jobs:
           cache: maven
 
       - run: ./mvnw -B verify
+
+      - name: Check third-party license notices
+        if: matrix.java == '21'
+        run: ./scripts/check-third-party-notices.sh
+
+      - name: Upload test plan
+        if: matrix.java == '21'
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-plan-report
+          path: report/target/test-plans/

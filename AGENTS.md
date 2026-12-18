@@ -106,6 +106,10 @@ consistent with the project's existing style and conventions.
 - Run the smallest useful check for a change. For cross-module or option
   changes, run `./mvnw verify` (or `./mvnw test` when the report is not
   affected).
+- If runtime dependencies change, update `THIRD-PARTY-NOTICES.md` and run
+  `./scripts/check-third-party-notices.sh`. CI runs `verify` on Java 8, 11, 17
+  and 21, checks the notices and uploads the report as an artifact. The
+  release workflow runs on `v*` tags.
 - Do not weaken or skip tests to make a build pass. Fix the cause.
 - Update `README.md` when user-facing options, defaults or modules change.
 - Commit only when the user asks. Stage only files for the requested change.
