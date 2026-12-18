@@ -6,7 +6,7 @@ final class MarkdownWriter extends AbstractWriter {
 
     @Override
     protected void writeTitle(String text) {
-        out.append("# ").append(text).append("\n\n");
+        out.append("# ").append(escapeText(text)).append("\n\n");
     }
 
     @Override
@@ -14,19 +14,26 @@ final class MarkdownWriter extends AbstractWriter {
         for (int i = 0; i < level; i++) {
             out.append('#');
         }
-        out.append(' ').append(text).append("\n\n");
+        out.append(' ').append(escapeText(text)).append("\n\n");
     }
 
     @Override
     protected void writeParagraph(String text) {
-        out.append(text).append("\n\n");
+        String[] lines = text.split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            out.append(escapeText(lines[i]));
+            if (i < lines.length - 1) {
+                out.append("  \n");
+            }
+        }
+        out.append("\n\n");
     }
 
     @Override
     protected void writeStep(String keyword, String text) {
-        out.append("* **").append(keyword).append("**");
+        out.append("* **").append(escapeText(keyword)).append("**");
         if (!text.isEmpty()) {
-            out.append(' ').append(text);
+            out.append(' ').append(escapeText(text));
         }
         out.append('\n');
     }
@@ -49,7 +56,7 @@ final class MarkdownWriter extends AbstractWriter {
             if (i > 0) {
                 out.append(" | ");
             }
-            out.append(DocumentWriter.escapeCell(header.get(i)));
+            out.append(escapeText(DocumentWriter.escapeCell(header.get(i))));
         }
         out.append(" |\n|");
         for (int i = 0; i < header.size(); i++) {
@@ -62,7 +69,8 @@ final class MarkdownWriter extends AbstractWriter {
                 if (i > 0) {
                     out.append(" | ");
                 }
-                out.append(i < row.size() ? DocumentWriter.escapeCell(row.get(i)) : "");
+                out.append(i < row.size()
+                        ? escapeText(DocumentWriter.escapeCell(row.get(i))) : "");
             }
             out.append(" |\n");
         }
@@ -77,9 +85,15 @@ final class MarkdownWriter extends AbstractWriter {
     @Override
     protected void writeToc(List<String> anchors, List<String> labels) {
         for (int i = 0; i < anchors.size(); i++) {
-            out.append("* [").append(labels.get(i)).append("](#")
+            out.append("* [").append(escapeText(labels.get(i))).append("](#")
                     .append(anchors.get(i)).append(")\n");
         }
         out.append('\n');
+    }
+
+    private static String escapeText(String text) {
+        return text.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
     }
 }

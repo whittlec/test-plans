@@ -19,7 +19,14 @@ final class AsciiDocWriter extends AbstractWriter {
 
     @Override
     protected void writeParagraph(String text) {
-        out.append(text).append("\n\n");
+        String[] lines = text.split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            out.append(lines[i]);
+            if (i < lines.length - 1) {
+                out.append(" +\n");
+            }
+        }
+        out.append("\n\n");
     }
 
     @Override

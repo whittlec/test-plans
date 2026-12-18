@@ -162,6 +162,21 @@ Feature: Generate a test plan from Gherkin feature files
     And the output file "plans/first.html" does not contain "First</h2>"
     And the output file "plans/first.html" contains "One</h3>"
 
+  Scenario: Escape HTML and keep line breaks in Markdown
+    Given a feature file "escape.feature" with content:
+      """
+      Feature: Escape
+        First line
+        Second line
+
+        Scenario: Escape text
+          Given the value is <b>bold</b> & more
+      """
+    When I generate a test plan in "markdown" format
+    Then the test plan contains "* **Given** the value is &lt;b&gt;bold&lt;/b&gt; &amp; more"
+    And the test plan contains "First line  "
+    And the test plan contains "Second line"
+
   Scenario: Use a custom document title
     Given a feature file "login.feature" with content:
       """
