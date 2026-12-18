@@ -108,8 +108,10 @@ consistent with the project's existing style and conventions.
   affected).
 - If runtime dependencies change, update `THIRD-PARTY-NOTICES.md` and run
   `./scripts/check-third-party-notices.sh`. CI runs `verify` on Java 8, 11, 17
-  and 21, checks the notices and uploads the report as an artifact. The
-  release workflow runs on `v*` tags.
+  and 21, checks the notices and uploads the report as an artifact. CI also
+  checks reproducible JARs with `./scripts/check-reproducible-builds.sh` and
+  runs the CLI tests on Windows and macOS. The release workflow runs on `v*`
+  tags.
 - Do not weaken or skip tests to make a build pass. Fix the cause.
 - Update `README.md` when user-facing options, defaults or modules change.
 - Commit only when the user asks. Stage only files for the requested change.

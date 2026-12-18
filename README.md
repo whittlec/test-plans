@@ -25,6 +25,12 @@ All tests use Cucumber and Gherkin feature files. Each module has its own featur
 
 `verify` also runs the `report` module. It collects the feature files from the three test JARs and writes this project's test plan to `report/target/test-plans/`.
 
+Builds are reproducible. The parent POM sets `project.build.outputTimestamp`, so two clean builds produce the same JARs. To check this locally, run:
+
+```bash
+./scripts/check-reproducible-builds.sh
+```
+
 To skip the report, use:
 
 ```bash
@@ -33,7 +39,9 @@ To skip the report, use:
 
 ## Continuous integration and releases
 
-GitHub Actions runs `./mvnw verify` on Java 8, 11, 17 and 21 for pushes to `main` and pull requests. On Java 8, it also runs `scripts/check-third-party-notices.sh` to check that every runtime dependency is listed in `THIRD-PARTY-NOTICES.md`, and uploads the generated Markdown test plan `test-plan.md` as the `test-plan-report` artifact. Markdown renders directly in GitHub.
+GitHub Actions runs `./mvnw verify` on Java 8, 11, 17 and 21 for pushes to `main` and pull requests. On Java 21, it also runs `scripts/check-third-party-notices.sh` to check that every runtime dependency is listed in `THIRD-PARTY-NOTICES.md`, and uploads the generated Markdown test plan `test-plan.md` as the `test-plan-report` artifact. Markdown renders directly in GitHub.
+
+A separate job runs `scripts/check-reproducible-builds.sh` to compare two clean builds. Windows and macOS jobs run the CLI tests to check path handling on those systems.
 
 Dependabot checks Maven dependencies and GitHub Actions weekly. Pushing a tag such as `v1.0.0` runs the release workflow. It runs `verify` and creates a GitHub release with the CLI JAR and generated test plan files.
 
