@@ -48,6 +48,8 @@ Dependabot checks Maven dependencies and GitHub Actions weekly. Pushing a tag su
 
 For `html` and `pdf`, you can choose the source format with `sourceFormat`. The default is `markdown`.
 
+Markdown and AsciiDoc escape feature text so markup characters render as literal text. Code blocks and tables stay inside step lists.
+
 ### Combined output and per-feature output
 
 By default, all feature files go into one document. The combined document starts with a linked table of contents that lists each feature.

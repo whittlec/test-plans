@@ -6,6 +6,8 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -255,6 +257,31 @@ public class TestPlanSteps {
         assertNotNull(testPlan, "No test plan was generated");
         assertTrue(testPlan.contains(expected),
                 "Test plan did not contain: " + expected + "\nActual:\n" + testPlan);
+    }
+
+    @Then("the rendered test plan text contains {string}")
+    public void theRenderedTestPlanTextContains(String expected) {
+        assertNotNull(testPlan, "No test plan was generated");
+        String text = Jsoup.parse(testPlan).text();
+        assertTrue(text.contains(expected),
+                "Rendered test plan text did not contain: " + expected + "\nActual:\n" + text);
+    }
+
+    @Then("the rendered test plan has list items with a table and a code block")
+    public void theRenderedTestPlanHasListItemsWithTableAndCodeBlock() {
+        assertNotNull(testPlan, "No test plan was generated");
+        Document document = Jsoup.parse(testPlan);
+        boolean found = document.select("ul").stream().anyMatch(list -> {
+            org.jsoup.select.Elements items = list.children();
+            boolean hasTable = items.stream().anyMatch(item ->
+                    item.tagName().equals("li") && !item.select("table").isEmpty());
+            boolean hasCode = items.stream().anyMatch(item ->
+                    item.tagName().equals("li") && !item.select("pre code").isEmpty());
+            long stepItems = items.stream().filter(item -> item.tagName().equals("li")).count();
+            return stepItems >= 3 && hasTable && hasCode;
+        });
+        assertTrue(found,
+                "Expected one list to contain a table and a code block in its items\nActual:\n" + testPlan);
     }
 
     @Then("generation fails with an error")

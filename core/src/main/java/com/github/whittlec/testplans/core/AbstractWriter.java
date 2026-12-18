@@ -9,6 +9,11 @@ abstract class AbstractWriter implements DocumentWriter {
 
     protected final StringBuilder out = new StringBuilder();
     private boolean inSteps;
+    private boolean stepContinuation;
+
+    protected final boolean isStepContinuation() {
+        return stepContinuation;
+    }
 
     private void closeSteps() {
         if (inSteps) {
@@ -46,14 +51,18 @@ abstract class AbstractWriter implements DocumentWriter {
 
     @Override
     public final void codeBlock(String content) {
+        stepContinuation = inSteps;
         closeSteps();
         writeCodeBlock(content);
+        stepContinuation = false;
     }
 
     @Override
     public final void table(List<String> header, List<List<String>> rows) {
+        stepContinuation = inSteps;
         closeSteps();
         writeTable(header, rows);
+        stepContinuation = false;
     }
 
     @Override

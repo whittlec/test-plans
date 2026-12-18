@@ -39,6 +39,8 @@ Feature: Generate test plans from Gherkin project test data
     And the test plan contains "== Scenario Outline with a docstring"
     And the test plan contains "== Some tagged rules"
     And the test plan contains "=== Rule: Tagged rule"
+    And the test plan contains "DocString with alternative separator inside"
+    And the test plan contains "They are the future"
 
   Scenario: Generate an HTML test plan from the Gherkin test data
     When I generate a test plan from the Gherkin test data in "html" format
@@ -58,6 +60,8 @@ Feature: Generate test plans from Gherkin project test data
     And the test plan contains "Background"
     And the test plan contains "DocString variations"
     And the test plan contains "Some tagged rules"
+    And the test plan contains "Escaped pipes"
+    And the test plan contains "DocString with alternative separator inside"
 
   Scenario: Generate a PDF test plan from the Gherkin test data
     When I write a test plan in "pdf" format from "markdown" to "gherkin-testdata.pdf" using the Gherkin test data

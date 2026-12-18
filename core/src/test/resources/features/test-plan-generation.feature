@@ -77,12 +77,121 @@ Feature: Generate a test plan from Gherkin feature files
     And the test plan contains "| 1 | 10 |"
     And the test plan contains this block:
       """
-      ```
-      a cart doc
-      ```
+        ```
+        a cart doc
+        ```
       """
     And the test plan contains "| item | count |"
     And the test plan contains "| book | 2 |"
+
+  Scenario: Escape markup in Markdown output
+    Given a feature file "markup.feature" with content:
+      """
+      Feature: Markup *feature* _name_
+        Description with *bold* _em_ `code` <<xref>> {attr} and http://example.com
+        = equals line
+        . dot line
+        // comment line
+        : colon line
+
+        Scenario: Markup scenario
+          Given the value is *bold* _em_ `code` <<xref>> {attr} and a | pipe
+          And the value is [link](http://example.com) and #hash
+      """
+    When I generate a test plan in "html" format from "markdown"
+    Then the rendered test plan text contains "*bold* _em_ `code` <<xref>> {attr} and a | pipe"
+    And the rendered test plan text contains "[link](http://example.com) and #hash"
+    And the rendered test plan text contains "= equals line"
+    And the rendered test plan text contains ". dot line"
+    And the rendered test plan text contains "// comment line"
+    And the rendered test plan text contains ": colon line"
+    And the rendered test plan text contains "http://example.com"
+
+  Scenario: Escape markup in AsciiDoc output
+    Given a feature file "markup.feature" with content:
+      """
+      Feature: Markup *feature* _name_
+        Description with *bold* _em_ `code` <<xref>> {attr} and http://example.com
+        = equals line
+        . dot line
+        // comment line
+        : colon line
+
+        Scenario: Markup scenario
+          Given the value is *bold* _em_ `code` <<xref>> {attr} and a | pipe
+          And the value is [link](http://example.com) and #hash
+      """
+    When I generate a test plan in "html" format from "asciidoc"
+    Then the rendered test plan text contains "*bold* _em_ `code` <<xref>> {attr} and a | pipe"
+    And the rendered test plan text contains "[link](http://example.com) and #hash"
+    And the rendered test plan text contains "= equals line"
+    And the rendered test plan text contains ". dot line"
+    And the rendered test plan text contains "// comment line"
+    And the rendered test plan text contains ": colon line"
+    And the rendered test plan text contains "http://example.com"
+    And the test plan does not contain "href=\"http://example.com\""
+
+  Scenario: Keep Markdown step lists together around code blocks and tables
+    Given a feature file "layout.feature" with content:
+      """
+      Feature: Layout
+        Scenario: Steps with blocks
+          Given a table:
+            | field | value |
+            | user  | alice |
+          When I run:
+            \"\"\"
+            hello
+            \"\"\"
+          Then done
+      """
+    When I generate a test plan in "markdown" format
+    Then the test plan contains this block:
+      """
+      * **Given** a table:
+
+        | field | value |
+        | --- | --- |
+        | user | alice |
+
+      * **When** I run:
+
+        ```
+        hello
+        ```
+
+      * **Then** done
+      """
+    When I generate a test plan in "html" format from "markdown"
+    Then the rendered test plan has list items with a table and a code block
+
+  Scenario: Keep AsciiDoc step lists together around code blocks and tables
+    Given a feature file "layout.feature" with content:
+      """
+      Feature: Layout
+        Scenario: Steps with blocks
+          Given a table:
+            | field | value |
+            | user  | alice |
+          When I run:
+            \"\"\"
+            hello
+            \"\"\"
+          Then done
+      """
+    When I generate a test plan in "asciidoc" format
+    Then the test plan contains "* *Given* a table:"
+    And the test plan contains this block:
+      """
+      +
+      [%header]
+      """
+    And the test plan contains this block:
+      """
+      +
+      ....
+      """
+    And the test plan contains "* *Then* done"
 
   Scenario: Render rules and backgrounds in AsciiDoc
     Given a feature file "rules.feature" with content:
