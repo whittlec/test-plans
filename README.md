@@ -1,0 +1,207 @@
+# Test Plans
+
+Test Plans turns Gherkin feature files into readable test plan documents. You can write the plan as Markdown, AsciiDoc, HTML or PDF.
+
+The project has four Maven modules:
+
+- `core` (`test-plans-core`): reads Gherkin feature files and writes test plans. The other modules use it.
+- `cli` (`test-plans-cli`): a command line tool for `core`.
+- `maven` (`test-plans-maven-plugin`): a Maven plugin that runs `core` during a build.
+- `report` (`test-plans-report`): renders this project's own Gherkin test files as test plans during `verify`.
+
+## Requirements
+
+- Java 8 or later.
+- No local Maven install is needed. Use the Maven wrapper (`./mvnw` on Linux and macOS, `mvnw.cmd` on Windows).
+
+## Build and test
+
+```bash
+./mvnw test      # runs all tests
+./mvnw verify    # runs all tests and builds this project's own test plan
+```
+
+All tests use Cucumber and Gherkin feature files. Each module has its own feature files under `src/test/resources/features`.
+
+`verify` also runs the `report` module. It collects the feature files from the three test JARs and writes this project's test plan to `report/target/test-plans/`.
+
+To skip the report, use:
+
+```bash
+./mvnw verify -DtestPlans.skip=true
+```
+
+## Output formats
+
+| Format | Extension | Notes |
+| --- | --- | --- |
+| `markdown` | `.md` | Native format |
+| `asciidoc` | `.adoc` | Native format |
+| `html` | `.html` | Converted from Markdown or AsciiDoc |
+| `pdf` | `.pdf` | Converted from Markdown or AsciiDoc |
+
+For `html` and `pdf`, you can choose the source format with `sourceFormat`. The default is `markdown`.
+
+### Combined output and per-feature output
+
+By default, all feature files go into one document. The combined document starts with a linked table of contents that lists each feature.
+
+With per-feature output, each feature file gets its own document. Each file is named after the feature file, for example `login.feature` becomes `login.md`. The feature name is the document title, and the title is not repeated as a heading. Per-feature output has no table of contents.
+
+## Command line tool
+
+Build the runnable JAR:
+
+```bash
+./mvnw package
+```
+
+Run it:
+
+```bash
+java -jar cli/target/test-plans-cli-1.0-SNAPSHOT.jar [options]
+```
+
+Options:
+
+| Option | Description |
+| --- | --- |
+| `-i`, `--input <path>` | Feature file or directory. You can repeat it. The default is the current directory. |
+| `-o`, `--output <file or dir>` | Output file. With `--per-feature`, this is the output directory. The default is standard output. |
+| `-f`, `--format <format>` | `markdown`, `asciidoc`, `html` or `pdf`. The default is `markdown`. |
+| `-s`, `--source-format <format>` | Source for `html` or `pdf`: `markdown` or `asciidoc`. The default is `markdown`. |
+| `-t`, `--title <title>` | Document title for combined output. The default is `Test Plan`. |
+| `-p`, `--per-feature` | Write one file per feature into the output directory. |
+| `-h`, `--help` | Show help. |
+
+Long options also accept the `--option=value` form.
+
+Examples:
+
+```bash
+# Markdown test plan for all features in a directory
+java -jar cli/target/test-plans-cli-1.0-SNAPSHOT.jar \
+  -i src/test/resources/features -o build/test-plan.md
+
+# PDF test plan from AsciiDoc
+java -jar cli/target/test-plans-cli-1.0-SNAPSHOT.jar \
+  -i src/test/resources/features -f pdf -s asciidoc -o build/test-plan.pdf
+
+# One Markdown file per feature
+java -jar cli/target/test-plans-cli-1.0-SNAPSHOT.jar \
+  -i src/test/resources/features -o build/test-plans -p
+```
+
+PDF output needs an output file (`-o`). You cannot write PDF to standard output.
+
+## Maven plugin
+
+Install the modules to your local repository:
+
+```bash
+./mvnw install
+```
+
+Add the plugin to the `pom.xml` of your project:
+
+```xml
+<build>
+  <plugins>
+    <plugin>
+      <groupId>com.github.whittlec</groupId>
+      <artifactId>test-plans-maven-plugin</artifactId>
+      <version>1.0-SNAPSHOT</version>
+      <executions>
+        <execution>
+          <id>test-plan</id>
+          <phase>verify</phase>
+          <goals>
+            <goal>generate</goal>
+          </goals>
+          <configuration>
+            <features>${project.basedir}/src/test/resources</features>
+            <outputDirectory>${project.build.directory}/test-plans</outputDirectory>
+            <format>markdown,asciidoc,html,pdf</format>
+            <sourceFormat>asciidoc</sourceFormat>
+          </configuration>
+        </execution>
+      </executions>
+    </plugin>
+  </plugins>
+</build>
+```
+
+Then run:
+
+```bash
+./mvnw verify
+```
+
+Or run the goal directly:
+
+```bash
+./mvnw test-plans:generate
+```
+
+The goal is `test-plans:generate`. Its default phase is `process-test-resources`.
+
+Parameters:
+
+| Parameter | Property | Default | Description |
+| --- | --- | --- | --- |
+| `features` | `testPlans.features` | `${project.basedir}/src/test/resources` | Feature file or directory to read. |
+| `outputDirectory` | `testPlans.outputDirectory` | `${project.build.directory}/test-plans` | Directory for the test plan files. |
+| `fileName` | `testPlans.fileName` | `test-plan` | Base file name for combined output, without extension. |
+| `format` | `testPlans.format` | `markdown` | One format or a comma-separated list: `markdown`, `asciidoc`, `html`, `pdf`. |
+| `sourceFormat` | `testPlans.sourceFormat` | `markdown` | Source format for `html` and `pdf`: `markdown` or `asciidoc`. |
+| `title` | `testPlans.title` | Project name, then artifactId | Title for combined output. |
+| `perFeature` | `testPlans.perFeature` | `false` | Write one file per feature instead of one combined file. |
+| `skip` | `testPlans.skip` | `false` | Skip the generation. |
+
+Notes:
+
+- `format` can list several formats in one run, for example `<format>markdown,pdf</format>`. All formats use the same inputs and settings.
+- In combined output, the title is the project `<name>`. If `<name>` is missing, it uses the `<artifactId>`. If you set `title`, that value wins.
+- In per-feature output, `fileName` and `title` are not used. Each file uses the feature name as its title.
+- If `format` contains an unknown value, the goal fails before it writes any file.
+
+## Core library
+
+Add `test-plans-core` as a dependency:
+
+```xml
+<dependency>
+  <groupId>com.github.whittlec</groupId>
+  <artifactId>test-plans-core</artifactId>
+  <version>1.0-SNAPSHOT</version>
+</dependency>
+```
+
+Example:
+
+```java
+import com.github.whittlec.testplans.core.OutputFormat;
+import com.github.whittlec.testplans.core.TestPlanGenerator;
+
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+
+List<Path> features = TestPlanGenerator.findFeatureFiles(Paths.get("src/test/resources/features"));
+OutputFormat format = OutputFormat.parse("markdown");
+
+TestPlanGenerator generator = new TestPlanGenerator();
+
+// Return the document as text
+String plan = generator.generate(features, format, "My Test Plan");
+
+// Write one combined file
+generator.write(features, format, "My Test Plan", OutputFormat.MARKDOWN,
+        Paths.get("target/test-plans/test-plan.md"));
+
+// Write one file per feature
+generator.writePerFeature(features, format, OutputFormat.MARKDOWN,
+        Paths.get("target/test-plans"));
+```
+
+`generateBytes(...)` returns bytes for any format, including PDF. `DocumentConverter` converts an existing Markdown or AsciiDoc document to HTML or PDF.
