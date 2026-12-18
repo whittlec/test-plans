@@ -21,7 +21,7 @@ The project has four Maven modules:
 ./mvnw verify    # runs all tests and builds this project's own test plan
 ```
 
-All tests use Cucumber and Gherkin feature files. Each module has its own feature files under `src/test/resources/features`.
+All tests use Cucumber and Gherkin feature files. Each module has its own feature files under `src/test/resources/features`. Core tests also use selected feature files from the `cucumber/gherkin` test data (tag `v26.2.0`) under `core/src/test/resources/gherkin-testdata`. See `core/src/test/resources/gherkin-testdata/README.md`.
 
 `verify` also runs the `report` module. It collects the feature files from the three test JARs and writes this project's test plan to `report/target/test-plans/`.
 

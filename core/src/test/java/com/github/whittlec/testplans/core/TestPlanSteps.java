@@ -8,9 +8,12 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -122,6 +125,53 @@ public class TestPlanSteps {
         new TestPlanGenerator().writePerFeature(files, OutputFormat.parse(format),
                 OutputFormat.parse(sourceFormat), tempDir.resolve(directory),
                 TagFilter.of(includeTags, excludeTags));
+    }
+
+    @When("I generate a test plan from the Gherkin test data in {string} format")
+    public void generateTestPlanFromGherkinTestData(String format) {
+        testPlan = new TestPlanGenerator()
+                .generate(gherkinTestDataFiles(), OutputFormat.parse(format));
+    }
+
+    @When("I generate a test plan from the Gherkin test data in {string} format from {string}")
+    public void generateTestPlanFromGherkinTestDataFrom(String format, String sourceFormat) {
+        testPlan = new TestPlanGenerator().generate(gherkinTestDataFiles(),
+                OutputFormat.parse(format), TestPlanGenerator.DEFAULT_TITLE,
+                OutputFormat.parse(sourceFormat));
+    }
+
+    @When("I generate a test plan from the Gherkin test data in {string} format including tags {string} and excluding tags {string}")
+    public void generateTestPlanFromGherkinTestDataWithTags(String format, String includeTags,
+                                                            String excludeTags) {
+        testPlan = new TestPlanGenerator().generate(gherkinTestDataFiles(),
+                OutputFormat.parse(format), TestPlanGenerator.DEFAULT_TITLE,
+                OutputFormat.MARKDOWN, TagFilter.of(includeTags, excludeTags));
+    }
+
+    @When("I write a test plan in {string} format from {string} to {string} using the Gherkin test data")
+    public void writeTestPlanFromGherkinTestData(String format, String sourceFormat,
+                                                 String fileName) {
+        outputFile = tempDir.resolve(fileName);
+        new TestPlanGenerator().write(gherkinTestDataFiles(), OutputFormat.parse(format),
+                TestPlanGenerator.DEFAULT_TITLE, OutputFormat.parse(sourceFormat), outputFile);
+    }
+
+    @When("I write a test plan per feature in {string} format from {string} to the directory {string} using the Gherkin test data")
+    public void writeTestPlanPerFeatureFromGherkinTestData(String format, String sourceFormat,
+                                                          String directory) {
+        new TestPlanGenerator().writePerFeature(gherkinTestDataFiles(),
+                OutputFormat.parse(format), OutputFormat.parse(sourceFormat),
+                tempDir.resolve(directory));
+    }
+
+    private static List<Path> gherkinTestDataFiles() {
+        URL resource = TestPlanSteps.class.getResource("/gherkin-testdata");
+        assertNotNull(resource, "Gherkin test data directory is missing");
+        try {
+            return TestPlanGenerator.findFeatureFiles(Paths.get(resource.toURI()));
+        } catch (URISyntaxException e) {
+            throw new IllegalStateException("Cannot read Gherkin test data", e);
+        }
     }
 
     @When("I generate a test plan in {string} format from {string}")
