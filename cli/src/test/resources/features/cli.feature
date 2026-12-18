@@ -17,6 +17,8 @@ Feature: Generate test plans from the command line
       | -i | ${tmp}/login.feature |
     Then the exit code is 0
     And standard output starts with "# Test Plan"
+    And standard output contains "## Contents"
+    And standard output contains "* [Login](#feature-1)"
     And standard output contains "## Login"
     And standard output contains "* **Given** the system is running"
 
@@ -27,6 +29,8 @@ Feature: Generate test plans from the command line
       | -f | asciidoc |
     Then the exit code is 0
     And the file "${tmp}/out/plan.adoc" contains "= Test Plan"
+    And the file "${tmp}/out/plan.adoc" contains "== Contents"
+    And the file "${tmp}/out/plan.adoc" contains "* <<feature-1,Login>>"
     And the file "${tmp}/out/plan.adoc" contains "== Login"
     And the file "${tmp}/out/plan.adoc" contains "* *Given* the system is running"
 
@@ -111,6 +115,8 @@ Feature: Generate test plans from the command line
     When I run the CLI with arguments:
       | -i | ${tmp} |
     Then the exit code is 0
+    And standard output contains "* [Extra](#feature-1)"
+    And standard output contains "* [Login](#feature-2)"
     And standard output contains "## Login"
     And standard output contains "## Extra"
 
@@ -125,6 +131,8 @@ Feature: Generate test plans from the command line
       | -i | ${tmp}/login.feature |
       | -i | ${tmp}/extra.feature |
     Then the exit code is 0
+    And standard output contains "* [Login](#feature-1)"
+    And standard output contains "* [Extra](#feature-2)"
     And standard output contains "## Login"
     And standard output contains "## Extra"
 
@@ -142,6 +150,8 @@ Feature: Generate test plans from the command line
       | --per-feature | |
     Then the exit code is 0
     And the file "${tmp}/plans/login.md" starts with "# Login"
+    And the file "${tmp}/plans/login.md" does not contain the line "## Contents"
+    And the file "${tmp}/plans/login.md" does not contain "<a id="
     And the file "${tmp}/plans/login.md" does not contain the line "## Login"
     And the file "${tmp}/plans/login.md" contains "### Valid login"
     And the file "${tmp}/plans/login.md" does not contain "Extra"
@@ -159,6 +169,7 @@ Feature: Generate test plans from the command line
     Then the exit code is 0
     And the file "${tmp}/plans/login.html" starts with "<!DOCTYPE html>"
     And the file "${tmp}/plans/login.html" contains "<h1>Login</h1>"
+    And the file "${tmp}/plans/login.html" does not contain "<h2"
     And the file "${tmp}/plans/login.html" does not contain "Login</h2>"
     And the file "${tmp}/plans/login.html" contains "Valid login"
 
@@ -238,6 +249,8 @@ Feature: Generate test plans from the command line
     Then the exit code is 0
     And the file "${tmp}/plan.html" starts with "<!DOCTYPE html>"
     And the file "${tmp}/plan.html" contains "<h1>Test Plan</h1>"
+    And the file "${tmp}/plan.html" contains "<h2>Contents</h2>"
+    And the file "${tmp}/plan.html" contains "href=\"#feature-1\""
     And the file "${tmp}/plan.html" contains "<h2>Login</h2>"
     And the file "${tmp}/plan.html" contains "<strong>Given</strong> the system is running"
 
@@ -249,6 +262,8 @@ Feature: Generate test plans from the command line
     Then the exit code is 0
     And standard output starts with "<!DOCTYPE html>"
     And standard output contains "<h1>Test Plan</h1>"
+    And standard output contains "Contents"
+    And standard output contains "href=\"#feature-1\""
     And standard output contains "Login</h2>"
 
   Scenario: Write a PDF test plan from Markdown to a file
@@ -259,6 +274,7 @@ Feature: Generate test plans from the command line
     Then the exit code is 0
     And the file "${tmp}/plan.pdf" starts with "%PDF-"
     And the PDF file "${tmp}/plan.pdf" contains text "Test Plan"
+    And the PDF file "${tmp}/plan.pdf" contains text "Contents"
     And the PDF file "${tmp}/plan.pdf" contains text "Login"
     And the PDF file "${tmp}/plan.pdf" contains text "Given the system is running"
 

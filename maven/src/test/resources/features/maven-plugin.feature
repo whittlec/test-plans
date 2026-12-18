@@ -16,6 +16,9 @@ Feature: Generate test plans with the Maven plugin
     When I run the plugin goal
     Then the plugin succeeds
     And the file "${tmp}/target/test-plans/test-plan.md" contains "# Test Plan"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "## Contents"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "* [Login](#feature-1)"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "<a id=\"feature-1\"></a>"
     And the file "${tmp}/target/test-plans/test-plan.md" contains "## Login"
     And the file "${tmp}/target/test-plans/test-plan.md" contains "Tags: @feature-tag"
     And the file "${tmp}/target/test-plans/test-plan.md" contains "* **Given** the system is running"
@@ -82,6 +85,7 @@ Feature: Generate test plans with the Maven plugin
     When I run the plugin goal
     Then the plugin succeeds
     And the file "${tmp}/docs/plan.adoc" contains "= Test Plan"
+    And the file "${tmp}/docs/plan.adoc" contains "== Contents"
     And the file "${tmp}/docs/plan.adoc" contains "== Login"
     And the file "${tmp}/docs/plan.adoc" contains "* *Given* the system is running"
 
@@ -108,6 +112,8 @@ Feature: Generate test plans with the Maven plugin
     And the plugin parameter "features" is set to "${tmp}/src/test/resources"
     When I run the plugin goal
     Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "* [Extra](#feature-1)"
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "* [Login](#feature-2)"
     And the file "${tmp}/target/test-plans/test-plan.md" contains "## Login"
     And the file "${tmp}/target/test-plans/test-plan.md" contains "## Extra"
 
@@ -115,9 +121,11 @@ Feature: Generate test plans with the Maven plugin
     Given the plugin parameter "format" is set to "markdown,pdf"
     When I run the plugin goal
     Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/test-plan.md" contains "## Contents"
     And the file "${tmp}/target/test-plans/test-plan.md" contains "## Login"
     And the file "${tmp}/target/test-plans/test-plan.md" contains "* **Given** the system is running"
     And the file "${tmp}/target/test-plans/test-plan.pdf" starts with "%PDF-"
+    And the PDF file "${tmp}/target/test-plans/test-plan.pdf" contains text "Contents"
     And the PDF file "${tmp}/target/test-plans/test-plan.pdf" contains text "Login"
     And the build log contains "Wrote test plan with 1 feature file(s) to ${tmp}/target/test-plans/test-plan.md"
     And the build log contains "Wrote test plan with 1 feature file(s) to ${tmp}/target/test-plans/test-plan.pdf"
@@ -129,11 +137,14 @@ Feature: Generate test plans with the Maven plugin
     When I run the plugin goal
     Then the plugin succeeds
     And the file "${tmp}/target/test-plans/release.adoc" contains "= Test Plan"
+    And the file "${tmp}/target/test-plans/release.adoc" contains "== Contents"
     And the file "${tmp}/target/test-plans/release.adoc" contains "* *Given* the system is running"
     And the file "${tmp}/target/test-plans/release.html" starts with "<!DOCTYPE html>"
     And the file "${tmp}/target/test-plans/release.html" contains "<h1>Test Plan</h1>"
+    And the file "${tmp}/target/test-plans/release.html" contains ">Contents</h2>"
     And the file "${tmp}/target/test-plans/release.pdf" starts with "%PDF-"
     And the PDF file "${tmp}/target/test-plans/release.pdf" contains text "Test Plan"
+    And the PDF file "${tmp}/target/test-plans/release.pdf" contains text "Contents"
     And the PDF file "${tmp}/target/test-plans/release.pdf" contains text "Login"
 
   Scenario: Do not write any output when one format is unknown
@@ -155,12 +166,13 @@ Feature: Generate test plans with the Maven plugin
     When I run the plugin goal
     Then the plugin succeeds
     And the file "${tmp}/target/test-plans/login.md" starts with "# Login"
+    And the file "${tmp}/target/test-plans/login.md" does not contain the line "## Contents"
+    And the file "${tmp}/target/test-plans/login.md" does not contain "<a id="
     And the file "${tmp}/target/test-plans/login.md" does not contain the line "## Login"
     And the file "${tmp}/target/test-plans/login.md" contains "### Valid login"
     And the file "${tmp}/target/test-plans/login.md" does not contain "Extra"
     And the file "${tmp}/target/test-plans/extra.md" starts with "# Extra"
     And the file "${tmp}/target/test-plans/extra.md" does not contain the line "## Extra"
-    And the file "${tmp}/target/test-plans/extra.md" does not contain "Login"
     And the file "${tmp}/target/test-plans/extra.md" does not contain "Login"
     And the file "${tmp}/target/test-plans/test-plan.md" does not exist
     And the build log contains "Wrote 2 test plan file(s) to ${tmp}/target/test-plans"
@@ -171,6 +183,7 @@ Feature: Generate test plans with the Maven plugin
     When I run the plugin goal
     Then the plugin succeeds
     And the file "${tmp}/target/test-plans/login.md" starts with "# Login"
+    And the file "${tmp}/target/test-plans/login.md" does not contain the line "## Contents"
     And the file "${tmp}/target/test-plans/login.md" does not contain the line "## Login"
     And the file "${tmp}/target/test-plans/login.pdf" starts with "%PDF-"
     And the PDF file "${tmp}/target/test-plans/login.pdf" contains text "Login"
@@ -181,6 +194,7 @@ Feature: Generate test plans with the Maven plugin
     Then the plugin succeeds
     And the file "${tmp}/target/test-plans/test-plan.html" starts with "<!DOCTYPE html>"
     And the file "${tmp}/target/test-plans/test-plan.html" contains "<h1>Test Plan</h1>"
+    And the file "${tmp}/target/test-plans/test-plan.html" contains "<h2>Contents</h2>"
     And the file "${tmp}/target/test-plans/test-plan.html" contains "<h2>Login</h2>"
     And the file "${tmp}/target/test-plans/test-plan.html" contains "<strong>Given</strong> the system is running"
 
@@ -191,6 +205,7 @@ Feature: Generate test plans with the Maven plugin
     Then the plugin succeeds
     And the file "${tmp}/target/test-plans/test-plan.pdf" starts with "%PDF-"
     And the PDF file "${tmp}/target/test-plans/test-plan.pdf" contains text "Test Plan"
+    And the PDF file "${tmp}/target/test-plans/test-plan.pdf" contains text "Contents"
     And the PDF file "${tmp}/target/test-plans/test-plan.pdf" contains text "Login"
     And the PDF file "${tmp}/target/test-plans/test-plan.pdf" contains text "Given the system is running"
 

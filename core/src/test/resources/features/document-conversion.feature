@@ -23,6 +23,8 @@ Feature: Convert test plans to HTML and PDF
     When I generate a test plan in "html" format from "markdown"
     Then the test plan starts with "<!DOCTYPE html>"
     And the test plan contains "<h1>Test Plan</h1>"
+    And the test plan contains "<h2>Contents</h2>"
+    And the test plan contains "href=\"#feature-1\""
     And the test plan contains "<h2>Login</h2>"
     And the test plan contains "<strong>Given</strong> the system is running"
     And the test plan contains "<table>"
@@ -40,6 +42,8 @@ Feature: Convert test plans to HTML and PDF
     When I generate a test plan in "html" format from "asciidoc"
     Then the test plan starts with "<!DOCTYPE html>"
     And the test plan contains "<h1>Test Plan</h1>"
+    And the test plan contains "Contents"
+    And the test plan contains "href=\"#feature-1\""
     And the test plan contains "Login</h2>"
     And the test plan contains "<strong>Given</strong> the system is running"
 
@@ -53,6 +57,7 @@ Feature: Convert test plans to HTML and PDF
     When I write a test plan in "pdf" format from "markdown" to "plan.pdf"
     Then the output file "plan.pdf" starts with "%PDF-"
     And the output file "plan.pdf" contains PDF text "Test Plan"
+    And the output file "plan.pdf" contains PDF text "Contents"
     And the output file "plan.pdf" contains PDF text "Login"
     And the output file "plan.pdf" contains PDF text "Given the system is running"
 
@@ -66,6 +71,7 @@ Feature: Convert test plans to HTML and PDF
     When I write a test plan in "pdf" format from "asciidoc" to "plan.pdf"
     Then the output file "plan.pdf" starts with "%PDF-"
     And the output file "plan.pdf" contains PDF text "Test Plan"
+    And the output file "plan.pdf" contains PDF text "Contents"
     And the output file "plan.pdf" contains PDF text "Given the system is running"
 
   Scenario: Reject a source format that is not markup

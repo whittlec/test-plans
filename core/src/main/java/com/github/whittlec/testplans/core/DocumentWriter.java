@@ -22,6 +22,13 @@ interface DocumentWriter {
      */
     void table(List<String> header, List<List<String>> rows);
 
+    void anchor(String id);
+
+    /**
+     * Writes a bulleted list of links to anchors.
+     */
+    void toc(List<String> anchors, List<String> labels);
+
     String finish();
 
     static String escapeCell(String value) {

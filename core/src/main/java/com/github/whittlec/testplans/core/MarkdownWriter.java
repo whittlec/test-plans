@@ -68,4 +68,18 @@ final class MarkdownWriter extends AbstractWriter {
         }
         out.append('\n');
     }
+
+    @Override
+    protected void writeAnchor(String id) {
+        out.append("<a id=\"").append(id).append("\"></a>\n\n");
+    }
+
+    @Override
+    protected void writeToc(List<String> anchors, List<String> labels) {
+        for (int i = 0; i < anchors.size(); i++) {
+            out.append("* [").append(labels.get(i)).append("](#")
+                    .append(anchors.get(i)).append(")\n");
+        }
+        out.append('\n');
+    }
 }

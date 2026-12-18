@@ -23,6 +23,9 @@ Feature: Generate a test plan from Gherkin feature files
       """
     When I generate a test plan in "markdown" format
     Then the test plan starts with "# Test Plan"
+    And the test plan contains "## Contents"
+    And the test plan contains "* [Login](#feature-1)"
+    And the test plan contains "<a id=\"feature-1\"></a>"
     And the test plan contains "## Login"
     And the test plan contains "Tags: @feature-tag"
     And the test plan contains "### Background"
@@ -41,6 +44,9 @@ Feature: Generate a test plan from Gherkin feature files
       """
     When I generate a test plan in "asciidoc" format
     Then the test plan starts with "= Test Plan"
+    And the test plan contains "== Contents"
+    And the test plan contains "* <<feature-1,Login>>"
+    And the test plan contains "[[feature-1]]"
     And the test plan contains "== Login"
     And the test plan contains "=== Valid login"
     And the test plan contains "* *Given* the system is running"
@@ -110,7 +116,9 @@ Feature: Generate a test plan from Gherkin feature files
           Given step two
       """
     When I generate a test plan for all feature files in "markdown" format
-    Then the test plan contains "## First"
+    Then the test plan contains "* [First](#feature-1)"
+    And the test plan contains "* [Second](#feature-2)"
+    And the test plan contains "## First"
     And the test plan contains "### One"
     And the test plan contains "## Second"
     And the test plan contains "### Two"
@@ -130,6 +138,8 @@ Feature: Generate a test plan from Gherkin feature files
       """
     When I write a test plan per feature in "markdown" format from "markdown" to the directory "plans"
     Then the output file "plans/first.md" starts with "# First"
+    And the output file "plans/first.md" does not contain the line "## Contents"
+    And the output file "plans/first.md" does not contain "<a id="
     And the output file "plans/first.md" does not contain the line "## First"
     And the output file "plans/first.md" contains "### One"
     And the output file "plans/first.md" does not contain "Second"
@@ -148,6 +158,7 @@ Feature: Generate a test plan from Gherkin feature files
     When I write a test plan per feature in "html" format from "asciidoc" to the directory "plans"
     Then the output file "plans/first.html" starts with "<!DOCTYPE html>"
     And the output file "plans/first.html" contains "<h1>First</h1>"
+    And the output file "plans/first.html" does not contain "<h2"
     And the output file "plans/first.html" does not contain "First</h2>"
     And the output file "plans/first.html" contains "One</h3>"
 

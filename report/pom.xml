@@ -79,9 +79,8 @@
                             <outputDirectory>${project.build.directory}/test-plans</outputDirectory>
                             <format>markdown,asciidoc,html,pdf</format>
                             <sourceFormat>asciidoc</sourceFormat>
-                            <perFeature>true</perFeature>
                             <skip>${testPlans.skip}</skip>
-                            <perFeature>true</perFeature>
+                            <perFeature>false</perFeature>
                         </configuration>
                     </execution>
                 </executions>

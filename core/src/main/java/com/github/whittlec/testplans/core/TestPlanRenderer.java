@@ -31,10 +31,31 @@ final class TestPlanRenderer {
                   boolean includeFeatureHeadings) {
         DocumentWriter writer = format.createWriter();
         writer.title(title);
+
+        List<Feature> features = new ArrayList<>();
         for (GherkinDocument document : documents) {
             Optional<Feature> feature = document.getFeature();
             if (feature.isPresent()) {
-                renderFeature(writer, feature.get(), includeFeatureHeadings);
+                features.add(feature.get());
+            }
+        }
+
+        if (includeFeatureHeadings && !features.isEmpty()) {
+            List<String> anchors = new ArrayList<>();
+            List<String> labels = new ArrayList<>();
+            for (int i = 0; i < features.size(); i++) {
+                anchors.add("feature-" + (i + 1));
+                labels.add(features.get(i).getName());
+            }
+            writer.heading(2, "Contents");
+            writer.toc(anchors, labels);
+            for (int i = 0; i < features.size(); i++) {
+                writer.anchor(anchors.get(i));
+                renderFeature(writer, features.get(i), true);
+            }
+        } else {
+            for (Feature feature : features) {
+                renderFeature(writer, feature, includeFeatureHeadings);
             }
         }
         return writer.finish();

@@ -57,6 +57,18 @@ abstract class AbstractWriter implements DocumentWriter {
     }
 
     @Override
+    public final void anchor(String id) {
+        closeSteps();
+        writeAnchor(id);
+    }
+
+    @Override
+    public final void toc(List<String> anchors, List<String> labels) {
+        closeSteps();
+        writeToc(anchors, labels);
+    }
+
+    @Override
     public final String finish() {
         closeSteps();
         return out.toString();
@@ -73,4 +85,8 @@ abstract class AbstractWriter implements DocumentWriter {
     protected abstract void writeCodeBlock(String content);
 
     protected abstract void writeTable(List<String> header, List<List<String>> rows);
+
+    protected abstract void writeAnchor(String id);
+
+    protected abstract void writeToc(List<String> anchors, List<String> labels);
 }
