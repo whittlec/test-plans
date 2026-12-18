@@ -236,3 +236,9 @@ String filtered = generator.generate(features, format, "My Test Plan",
 ```
 
 `generateBytes(...)` returns bytes for any format, including PDF. `DocumentConverter` converts an existing Markdown or AsciiDoc document to HTML or PDF.
+
+## License
+
+This project is licensed under the Apache License 2.0. See `LICENSE`.
+
+The copied Gherkin test data under `core/src/test/resources/gherkin-testdata` stays under the MIT License. See its existing `LICENSE` file in that directory, and `core/src/test/resources/gherkin-testdata/README.md` for the source.
