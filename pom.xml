@@ -40,7 +40,7 @@
         <openhtmltopdf.version>1.0.10</openhtmltopdf.version>
         <jsoup.version>1.18.3</jsoup.version>
         <exec.maven.plugin.version>3.5.0</exec.maven.plugin.version>
-        <dependency.plugin.version>3.8.1</dependency.plugin.version>
+        <dependency.plugin.version>3.11.0</dependency.plugin.version>
         <maven.version>3.9.9</maven.version>
         <maven.plugin.tools.version>3.15.1</maven.plugin.tools.version>
     </properties>
