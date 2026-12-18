@@ -34,6 +34,7 @@ public final class Main {
         OutputFormat format = OutputFormat.MARKDOWN;
         OutputFormat sourceFormat = OutputFormat.MARKDOWN;
         String title = TestPlanGenerator.DEFAULT_TITLE;
+        boolean perFeature = false;
 
         try {
             for (int i = 0; i < args.length; i++) {
@@ -69,6 +70,10 @@ public final class Main {
                     case "--title":
                         title = value != null ? value : nextValue(args, ++i, arg);
                         break;
+                    case "-p":
+                    case "--per-feature":
+                        perFeature = true;
+                        break;
                     default:
                         err.println("Unknown option: " + args[i]);
                         printUsage(err);
@@ -90,6 +95,15 @@ public final class Main {
             }
 
             TestPlanGenerator generator = new TestPlanGenerator();
+            if (perFeature) {
+                if (output == null) {
+                    throw new IllegalArgumentException(
+                            "Per-feature output requires an output directory (-o).");
+                }
+                generator.writePerFeature(features, format, sourceFormat, Paths.get(output));
+                return 0;
+            }
+
             byte[] content = generator.generateBytes(features, format, title, sourceFormat);
 
             if (output == null) {
@@ -140,10 +154,11 @@ public final class Main {
         stream.println();
         stream.println("Options:");
         stream.println("  -i, --input <path>          Feature file or directory (repeatable; default: .)");
-        stream.println("  -o, --output <file>         Output file (default: standard output)");
+        stream.println("  -o, --output <file or dir>  Output file (default: standard output)");
         stream.println("  -f, --format <format>       markdown, asciidoc, html or pdf (default: markdown)");
         stream.println("  -s, --source-format <fmt>   Source for html or pdf: markdown or asciidoc (default: markdown)");
         stream.println("  -t, --title <title>         Document title (default: Test Plan)");
+        stream.println("  -p, --per-feature           Write one file per feature into the output directory");
         stream.println("  -h, --help                  Show this help");
     }
 }

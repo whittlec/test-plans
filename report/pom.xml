@@ -77,11 +77,11 @@
                         <configuration>
                             <features>${project.build.directory}/features</features>
                             <outputDirectory>${project.build.directory}/test-plans</outputDirectory>
-                            <fileName>test-plan</fileName>
                             <format>markdown,asciidoc,html,pdf</format>
                             <sourceFormat>asciidoc</sourceFormat>
-                            <title>Test Plan</title>
+                            <perFeature>true</perFeature>
                             <skip>${testPlans.skip}</skip>
+                            <perFeature>true</perFeature>
                         </configuration>
                     </execution>
                 </executions>

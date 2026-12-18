@@ -128,6 +128,47 @@ Feature: Generate test plans from the command line
     And standard output contains "## Login"
     And standard output contains "## Extra"
 
+  Scenario: Write one Markdown test plan file per feature
+    Given a feature file "extra.feature" containing:
+      """
+      Feature: Extra
+        Scenario: Extra scenario
+          Given an extra step
+      """
+    When I run the CLI with arguments:
+      | -i | ${tmp} |
+      | -o | ${tmp}/plans |
+      | -f | markdown |
+      | --per-feature | |
+    Then the exit code is 0
+    And the file "${tmp}/plans/login.md" starts with "# Login"
+    And the file "${tmp}/plans/login.md" does not contain the line "## Login"
+    And the file "${tmp}/plans/login.md" contains "### Valid login"
+    And the file "${tmp}/plans/login.md" does not contain "Extra"
+    And the file "${tmp}/plans/extra.md" starts with "# Extra"
+    And the file "${tmp}/plans/extra.md" does not contain the line "## Extra"
+    And the file "${tmp}/plans/extra.md" does not contain "Login"
+
+  Scenario: Write one HTML test plan file per feature from AsciiDoc
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -o | ${tmp}/plans |
+      | -f | html |
+      | -s | asciidoc |
+      | -p | |
+    Then the exit code is 0
+    And the file "${tmp}/plans/login.html" starts with "<!DOCTYPE html>"
+    And the file "${tmp}/plans/login.html" contains "<h1>Login</h1>"
+    And the file "${tmp}/plans/login.html" does not contain "Login</h2>"
+    And the file "${tmp}/plans/login.html" contains "Valid login"
+
+  Scenario: Reject per-feature output without an output directory
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | --per-feature | |
+    Then the exit code is 1
+    And standard error contains "Per-feature output requires an output directory"
+
   Scenario: Show help
     When I run the CLI with arguments:
       | --help |

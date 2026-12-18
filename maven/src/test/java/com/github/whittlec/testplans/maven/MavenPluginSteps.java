@@ -59,6 +59,7 @@ public class MavenPluginSteps {
         setField("format", "markdown");
         setField("sourceFormat", "markdown");
         setField("title", "Test Plan");
+        setField("perFeature", false);
         setField("skip", false);
     }
 
@@ -81,7 +82,7 @@ public class MavenPluginSteps {
         String resolved = resolve(value);
         if ("features".equals(name) || "outputDirectory".equals(name)) {
             setField(name, new File(resolved));
-        } else if ("skip".equals(name)) {
+        } else if ("skip".equals(name) || "perFeature".equals(name)) {
             setField(name, Boolean.parseBoolean(resolved));
         } else {
             setField(name, resolved);
@@ -134,6 +135,25 @@ public class MavenPluginSteps {
         String content = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
         assertTrue(content.contains(expected),
                 "File " + file + " did not contain: " + expected + "\nActual:\n" + content);
+    }
+
+    @Then("the file {string} does not contain {string}")
+    public void theFileDoesNotContain(String path, String unexpected) throws IOException {
+        Path file = Paths.get(resolve(path));
+        assertTrue(Files.isRegularFile(file), "Expected file to exist: " + file);
+        String content = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        assertTrue(!content.contains(unexpected),
+                "File " + file + " did not expect: " + unexpected);
+    }
+
+    @Then("the file {string} does not contain the line {string}")
+    public void theFileDoesNotContainLine(String path, String unexpected) throws IOException {
+        Path file = Paths.get(resolve(path));
+        assertTrue(Files.isRegularFile(file), "Expected file to exist: " + file);
+        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+            assertTrue(!line.equals(unexpected),
+                    "File " + file + " did not expect line: " + unexpected);
+        }
     }
 
     @Then("the file {string} does not exist")

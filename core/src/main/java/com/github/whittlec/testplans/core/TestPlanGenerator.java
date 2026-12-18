@@ -55,22 +55,71 @@ public class TestPlanGenerator {
             throw new TestPlanException("No feature files to process.");
         }
 
-        OutputFormat markupFormat;
-        if (format.isMarkup()) {
-            markupFormat = format;
-        } else {
-            if (sourceFormat == null || !sourceFormat.isMarkup()) {
-                throw new IllegalArgumentException(
-                        "Source format must be markdown or asciidoc.");
-            }
-            markupFormat = sourceFormat;
-        }
+        OutputFormat markupFormat = markupFormatFor(format, sourceFormat);
 
         List<GherkinDocument> documents = new ArrayList<>();
         for (Path featureFile : featureFiles) {
             documents.add(parse(featureFile));
         }
-        String markup = new TestPlanRenderer().render(documents, markupFormat, title);
+        return render(documents, format, markupFormat, title, true);
+    }
+
+    public void write(List<Path> featureFiles, OutputFormat format, String title,
+                      OutputFormat sourceFormat, Path outputFile) {
+        writeFile(outputFile, generateBytes(featureFiles, format, title, sourceFormat));
+    }
+
+    /**
+     * Writes one test plan file per feature file into the output directory.
+     * Each file is named after its feature file, with the output format extension,
+     * and uses the feature name as its title.
+     *
+     * @return the written files
+     */
+    public List<Path> writePerFeature(List<Path> featureFiles, OutputFormat format,
+                                      OutputFormat sourceFormat, Path outputDirectory) {
+        if (format == null) {
+            throw new IllegalArgumentException("A format is required.");
+        }
+        if (featureFiles == null || featureFiles.isEmpty()) {
+            throw new TestPlanException("No feature files to process.");
+        }
+        OutputFormat markupFormat = markupFormatFor(format, sourceFormat);
+
+        List<Path> written = new ArrayList<>();
+        for (Path featureFile : featureFiles) {
+            GherkinDocument document = parse(featureFile);
+            String featureTitle = document.getFeature().get().getName();
+            if (featureTitle == null || featureTitle.trim().isEmpty()) {
+                featureTitle = DEFAULT_TITLE;
+            }
+            String name = featureFile.getFileName().toString();
+            if (name.endsWith(".feature")) {
+                name = name.substring(0, name.length() - ".feature".length());
+            }
+            Path outputFile = outputDirectory.resolve(name + "." + format.getExtension());
+            writeFile(outputFile, render(Collections.singletonList(document), format, markupFormat, featureTitle, false));
+            written.add(outputFile);
+        }
+        return written;
+    }
+
+    private static OutputFormat markupFormatFor(OutputFormat format, OutputFormat sourceFormat) {
+        if (format.isMarkup()) {
+            return format;
+        }
+        if (sourceFormat == null || !sourceFormat.isMarkup()) {
+            throw new IllegalArgumentException(
+                    "Source format must be markdown or asciidoc.");
+        }
+        return sourceFormat;
+    }
+
+    private static byte[] render(List<GherkinDocument> documents, OutputFormat format,
+                                 OutputFormat markupFormat, String title,
+                                 boolean includeFeatureHeadings) {
+        String markup = new TestPlanRenderer().render(documents, markupFormat, title,
+                includeFeatureHeadings);
 
         DocumentConverter converter = new DocumentConverter();
         if (format == OutputFormat.HTML) {
@@ -82,9 +131,7 @@ public class TestPlanGenerator {
         return markup.getBytes(StandardCharsets.UTF_8);
     }
 
-    public void write(List<Path> featureFiles, OutputFormat format, String title,
-                      OutputFormat sourceFormat, Path outputFile) {
-        byte[] content = generateBytes(featureFiles, format, title, sourceFormat);
+    private static void writeFile(Path outputFile, byte[] content) {
         try {
             Path parent = outputFile.toAbsolutePath().getParent();
             if (parent != null) {

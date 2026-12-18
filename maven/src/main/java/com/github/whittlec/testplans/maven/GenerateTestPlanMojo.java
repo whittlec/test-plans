@@ -58,6 +58,12 @@ public class GenerateTestPlanMojo extends AbstractMojo {
     private String title;
 
     /**
+     * Write one file per feature file instead of one combined file.
+     */
+    @Parameter(defaultValue = "false", property = "testPlans.perFeature")
+    private boolean perFeature;
+
+    /**
      * Skip the generation.
      */
     @Parameter(defaultValue = "false", property = "testPlans.skip")
@@ -84,11 +90,18 @@ public class GenerateTestPlanMojo extends AbstractMojo {
 
             TestPlanGenerator generator = new TestPlanGenerator();
             for (OutputFormat outputFormat : outputFormats) {
-                Path outputFile = new File(outputDirectory,
-                        fileName + "." + outputFormat.getExtension()).toPath();
-                generator.write(featureFiles, outputFormat, title, parsedSourceFormat, outputFile);
-                getLog().info("Wrote test plan with " + featureFiles.size()
-                        + " feature file(s) to " + outputFile);
+                if (perFeature) {
+                    List<Path> written = generator.writePerFeature(featureFiles, outputFormat,
+                            parsedSourceFormat, outputDirectory.toPath());
+                    getLog().info("Wrote " + written.size()
+                            + " test plan file(s) to " + outputDirectory);
+                } else {
+                    Path outputFile = new File(outputDirectory,
+                            fileName + "." + outputFormat.getExtension()).toPath();
+                    generator.write(featureFiles, outputFormat, title, parsedSourceFormat, outputFile);
+                    getLog().info("Wrote test plan with " + featureFiles.size()
+                            + " feature file(s) to " + outputFile);
+                }
             }
         } catch (RuntimeException e) {
             throw new MojoExecutionException(e.getMessage(), e);

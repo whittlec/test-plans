@@ -102,6 +102,13 @@ public class TestPlanSteps {
                 OutputFormat.parse(sourceFormat), outputFile);
     }
 
+    @When("I write a test plan per feature in {string} format from {string} to the directory {string}")
+    public void writeTestPlanPerFeature(String format, String sourceFormat, String directory) {
+        List<Path> files = TestPlanGenerator.findFeatureFiles(tempDir);
+        new TestPlanGenerator().writePerFeature(files, OutputFormat.parse(format),
+                OutputFormat.parse(sourceFormat), tempDir.resolve(directory));
+    }
+
     @When("I try to generate a test plan in {string} format from {string}")
     public void tryToGenerateTestPlanFrom(String format, String sourceFormat) {
         error = null;
@@ -184,6 +191,34 @@ public class TestPlanSteps {
         String content = new String(Files.readAllBytes(file), StandardCharsets.ISO_8859_1);
         assertTrue(content.startsWith(expected),
                 "File " + file + " did not start with: " + expected);
+    }
+
+    @Then("the output file {string} contains {string}")
+    public void theOutputFileContains(String name, String expected) throws IOException {
+        Path file = tempDir.resolve(name);
+        assertTrue(Files.isRegularFile(file), "Expected file to exist: " + file);
+        String content = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        assertTrue(content.contains(expected),
+                "File " + file + " did not contain: " + expected + "\nActual:\n" + content);
+    }
+
+    @Then("the output file {string} does not contain {string}")
+    public void theOutputFileDoesNotContain(String name, String unexpected) throws IOException {
+        Path file = tempDir.resolve(name);
+        assertTrue(Files.isRegularFile(file), "Expected file to exist: " + file);
+        String content = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        assertTrue(!content.contains(unexpected),
+                "File " + file + " did not expect: " + unexpected);
+    }
+
+    @Then("the output file {string} does not contain the line {string}")
+    public void theOutputFileDoesNotContainLine(String name, String unexpected) throws IOException {
+        Path file = tempDir.resolve(name);
+        assertTrue(Files.isRegularFile(file), "Expected file to exist: " + file);
+        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+            assertTrue(!line.equals(unexpected),
+                    "File " + file + " did not expect line: " + unexpected);
+        }
     }
 
     @Then("the output file {string} contains PDF text {string}")

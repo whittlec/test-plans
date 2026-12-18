@@ -144,6 +144,37 @@ Feature: Generate test plans with the Maven plugin
     And the file "${tmp}/target/test-plans/test-plan.md" does not exist
     And the file "${tmp}/target/test-plans/test-plan.pdf" does not exist
 
+  Scenario: Generate one Markdown test plan file per feature
+    Given a feature file "extra.feature" containing:
+      """
+      Feature: Extra
+        Scenario: Extra scenario
+          Given an extra step
+      """
+    And the plugin parameter "perFeature" is set to "true"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/login.md" starts with "# Login"
+    And the file "${tmp}/target/test-plans/login.md" does not contain the line "## Login"
+    And the file "${tmp}/target/test-plans/login.md" contains "### Valid login"
+    And the file "${tmp}/target/test-plans/login.md" does not contain "Extra"
+    And the file "${tmp}/target/test-plans/extra.md" starts with "# Extra"
+    And the file "${tmp}/target/test-plans/extra.md" does not contain the line "## Extra"
+    And the file "${tmp}/target/test-plans/extra.md" does not contain "Login"
+    And the file "${tmp}/target/test-plans/extra.md" does not contain "Login"
+    And the file "${tmp}/target/test-plans/test-plan.md" does not exist
+    And the build log contains "Wrote 2 test plan file(s) to ${tmp}/target/test-plans"
+
+  Scenario: Generate one file per feature for several formats
+    Given the plugin parameter "perFeature" is set to "true"
+    And the plugin parameter "format" is set to "markdown,pdf"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/login.md" starts with "# Login"
+    And the file "${tmp}/target/test-plans/login.md" does not contain the line "## Login"
+    And the file "${tmp}/target/test-plans/login.pdf" starts with "%PDF-"
+    And the PDF file "${tmp}/target/test-plans/login.pdf" contains text "Login"
+
   Scenario: Generate an HTML test plan from Markdown
     Given the plugin parameter "format" is set to "html"
     When I run the plugin goal

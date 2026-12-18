@@ -74,7 +74,10 @@ public class CliSteps {
         List<String> args = new ArrayList<>();
         for (List<String> row : dataTable.asLists()) {
             for (String cell : row) {
-                args.add(resolve(cell.trim()));
+                String value = cell == null ? "" : cell.trim();
+                if (!value.isEmpty()) {
+                    args.add(resolve(value));
+                }
             }
         }
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -122,6 +125,25 @@ public class CliSteps {
         String content = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
         assertTrue(content.contains(expected),
                 "File " + file + " did not contain: " + expected + "\nActual:\n" + content);
+    }
+
+    @Then("the file {string} does not contain {string}")
+    public void theFileDoesNotContain(String path, String unexpected) throws IOException {
+        Path file = Paths.get(resolve(path));
+        assertTrue(Files.isRegularFile(file), "Expected file to exist: " + file);
+        String content = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        assertTrue(!content.contains(unexpected),
+                "File " + file + " did not expect: " + unexpected);
+    }
+
+    @Then("the file {string} does not contain the line {string}")
+    public void theFileDoesNotContainLine(String path, String unexpected) throws IOException {
+        Path file = Paths.get(resolve(path));
+        assertTrue(Files.isRegularFile(file), "Expected file to exist: " + file);
+        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+            assertTrue(!line.equals(unexpected),
+                    "File " + file + " did not expect line: " + unexpected);
+        }
     }
 
     @Then("the file {string} does not exist")

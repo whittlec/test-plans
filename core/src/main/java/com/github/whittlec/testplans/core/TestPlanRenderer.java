@@ -24,19 +24,26 @@ import java.util.stream.Collectors;
 final class TestPlanRenderer {
 
     String render(List<GherkinDocument> documents, OutputFormat format, String title) {
+        return render(documents, format, title, true);
+    }
+
+    String render(List<GherkinDocument> documents, OutputFormat format, String title,
+                  boolean includeFeatureHeadings) {
         DocumentWriter writer = format.createWriter();
         writer.title(title);
         for (GherkinDocument document : documents) {
             Optional<Feature> feature = document.getFeature();
             if (feature.isPresent()) {
-                renderFeature(writer, feature.get());
+                renderFeature(writer, feature.get(), includeFeatureHeadings);
             }
         }
         return writer.finish();
     }
 
-    private void renderFeature(DocumentWriter writer, Feature feature) {
-        writer.heading(2, feature.getName());
+    private void renderFeature(DocumentWriter writer, Feature feature, boolean includeHeading) {
+        if (includeHeading) {
+            writer.heading(2, feature.getName());
+        }
         renderTags(writer, feature.getTags());
         writer.paragraph(feature.getDescription());
         for (FeatureChild child : feature.getChildren()) {

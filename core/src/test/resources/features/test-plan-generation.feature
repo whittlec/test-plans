@@ -115,6 +115,42 @@ Feature: Generate a test plan from Gherkin feature files
     And the test plan contains "## Second"
     And the test plan contains "### Two"
 
+  Scenario: Write one Markdown test plan file per feature
+    Given a feature file "first.feature" with content:
+      """
+      Feature: First
+        Scenario: One
+          Given step one
+      """
+    And a feature file "second.feature" with content:
+      """
+      Feature: Second
+        Scenario: Two
+          Given step two
+      """
+    When I write a test plan per feature in "markdown" format from "markdown" to the directory "plans"
+    Then the output file "plans/first.md" starts with "# First"
+    And the output file "plans/first.md" does not contain the line "## First"
+    And the output file "plans/first.md" contains "### One"
+    And the output file "plans/first.md" does not contain "Second"
+    And the output file "plans/second.md" starts with "# Second"
+    And the output file "plans/second.md" does not contain the line "## Second"
+    And the output file "plans/second.md" contains "### Two"
+    And the output file "plans/second.md" does not contain "First"
+
+  Scenario: Write one HTML test plan file per feature from AsciiDoc
+    Given a feature file "first.feature" with content:
+      """
+      Feature: First
+        Scenario: One
+          Given step one
+      """
+    When I write a test plan per feature in "html" format from "asciidoc" to the directory "plans"
+    Then the output file "plans/first.html" starts with "<!DOCTYPE html>"
+    And the output file "plans/first.html" contains "<h1>First</h1>"
+    And the output file "plans/first.html" does not contain "First</h2>"
+    And the output file "plans/first.html" contains "One</h3>"
+
   Scenario: Use a custom document title
     Given a feature file "login.feature" with content:
       """
