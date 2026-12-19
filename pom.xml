@@ -20,6 +20,12 @@
         </license>
     </licenses>
 
+    <scm>
+        <connection>scm:git:https://github.com/whittlec/test-plans.git</connection>
+        <developerConnection>scm:git:https://github.com/whittlec/test-plans.git</developerConnection>
+        <url>https://github.com/whittlec/test-plans</url>
+    </scm>
+
     <modules>
         <module>core</module>
         <module>cli</module>
@@ -113,6 +119,11 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-resources-plugin</artifactId>
+                    <version>3.3.1</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-release-plugin</artifactId>
                     <version>3.3.1</version>
                 </plugin>
             </plugins>

@@ -45,7 +45,7 @@ GitHub Actions runs `./mvnw verify` on Java 8, 11, 17 and 21 for pushes to `main
 
 A separate job runs `scripts/check-reproducible-builds.sh` to compare two clean builds. Windows and macOS jobs run the CLI tests to check path handling on those systems. On pushes to `main`, the workflow also builds the HTML report and deploys it to GitHub Pages.
 
-Dependabot checks Maven dependencies and GitHub Actions weekly. Pushing a tag such as `v1.0.0` runs the release workflow. It runs `verify` and creates a GitHub release with the CLI JAR and generated test plan files.
+Dependabot checks Maven dependencies and GitHub Actions weekly. To make a release, run the Release workflow from the Actions tab with a release version such as `1.0.0` and the next development version such as `1.1-SNAPSHOT`. The workflow uses the Maven Release Plugin to update the POM versions, commit the change, create tag `v1.0.0`, and build the GitHub release from that tag with the CLI JAR and generated test plan files. Afterward, the next snapshot version is committed to `main`.
 
 ## Output formats
 

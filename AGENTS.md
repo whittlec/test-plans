@@ -120,7 +120,9 @@ consistent with the project's existing style and conventions.
   and 21, checks the notices and uploads the report as an artifact. CI also
   checks reproducible JARs with `./scripts/check-reproducible-builds.sh` and
   runs the CLI tests on Windows and macOS. On pushes to `main`, CI deploys the
-  HTML report to GitHub Pages. The release workflow runs on `v*` tags.
+  HTML report to GitHub Pages. The release workflow is manual
+  (`workflow_dispatch`) and uses the Maven Release Plugin to update POM
+  versions, commit, tag, and build the GitHub release from the tag.
 - Do not weaken or skip tests to make a build pass. Fix the cause.
 - Update `README.md` when user-facing options, defaults or modules change.
 - Commit only when the user asks. Stage only files for the requested change.
