@@ -86,7 +86,7 @@ Options:
 | --- | --- |
 | `-i`, `--input <path>` | Feature file or directory. You can repeat it. The default is the current directory. |
 | `-o`, `--output <file or dir>` | Output file. With `--per-feature`, this is the output directory. With several formats, this is the base path and the extension is added for each format. The default is standard output. |
-| `-f`, `--format <format>` | `markdown`, `asciidoc`, `html` or `pdf`, or a comma-separated list. You can repeat it. The default is `markdown`. |
+| `-f`, `--format <format>` | `markdown`, `asciidoc`, `html` or `pdf`, or a comma-separated list. You can repeat it. If you omit it and `-o` has a known extension (`.md`, `.adoc`, `.html`, `.pdf`), the CLI uses that format. For a combined output file with an unknown extension or no extension, you must set `-f`. Standard output and per-feature output use `markdown` unless you set `-f`. |
 | `-s`, `--source-format <format>` | Source for `html` or `pdf`: `markdown` or `asciidoc`. The default is `markdown`. |
 | `-t`, `--title <title>` | Document title for combined output. The default is `Test Plan`. |
 | `-p`, `--per-feature` | Write one file per feature into the output directory. |
@@ -94,7 +94,7 @@ Options:
 | `-E`, `--exclude-tags <expression>` | Cucumber tag expression to exclude. You can repeat it. |
 | `-h`, `--help` | Show help. |
 
-Long options also accept the `--option=value` form.
+Long options also accept the `--option=value` form. An explicit `-f` wins over the output file extension. Per-feature output is a directory, so it uses `markdown` unless you set `-f`.
 
 Examples:
 
@@ -175,8 +175,8 @@ Parameters:
 | --- | --- | --- | --- |
 | `features` | `testPlans.features` | `${project.basedir}/src/test/resources` | Feature file or directory to read. |
 | `outputDirectory` | `testPlans.outputDirectory` | `${project.build.directory}/test-plans` | Directory for the test plan files. |
-| `fileName` | `testPlans.fileName` | `test-plan` | Base file name for combined output, without extension. |
-| `format` | `testPlans.format` | `markdown` | One format or a comma-separated list: `markdown`, `asciidoc`, `html`, `pdf`. |
+| `fileName` | `testPlans.fileName` | `test-plan` | Base file name for combined output. A known extension can set `format` when `format` is not set. |
+| `format` | `testPlans.format` | From `fileName` extension, or `markdown` if `fileName` has no extension | One format or a comma-separated list: `markdown`, `asciidoc`, `html`, `pdf`. |
 | `sourceFormat` | `testPlans.sourceFormat` | `markdown` | Source format for `html` and `pdf`: `markdown` or `asciidoc`. |
 | `title` | `testPlans.title` | Project name, then artifactId | Title for combined output. |
 | `perFeature` | `testPlans.perFeature` | `false` | Write one file per feature instead of one combined file. |
@@ -187,6 +187,7 @@ Parameters:
 Notes:
 
 - `format` can list several formats in one run, for example `<format>markdown,pdf</format>`. All formats use the same inputs and settings.
+- If `format` is not set and `fileName` has a known extension (`.md`, `.adoc`, `.html`, `.pdf`), the plugin uses that format and writes to that file name. An unknown `fileName` extension is an error and requires an explicit `format`. A `fileName` without an extension uses `markdown`. An explicit `format` wins. Per-feature output does not use `fileName`, so it uses `markdown` unless you set `format`.
 - In combined output, the title is the project `<name>`. If `<name>` is missing, it uses the `<artifactId>`. If you set `title`, that value wins.
 - In per-feature output, `fileName` and `title` are not used. Each file uses the feature name as its title.
 - If `format` contains an unknown value, the goal fails before it writes any file.

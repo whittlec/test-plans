@@ -80,13 +80,22 @@ consistent with the project's existing style and conventions.
   paragraphs.
 - Maven plugin parameters:
   - `format` accepts one format or a comma-separated list (for example
-    `markdown,pdf`) with one shared configuration.
+    `markdown,pdf`) with one shared configuration. When `format` is not set,
+    infer it from a known `fileName` extension (`.md`, `.adoc`, `.html`,
+    `.pdf`). Reject an unknown `fileName` extension and require `format`. Use
+    `markdown` when `fileName` has no extension. An explicit `format` wins.
+    Per-feature output does not use `fileName`, so it uses `markdown` unless
+    `format` is set.
   - Validate all formats before writing any file.
   - Keep property names under `testPlans.*` (`testPlans.skip`,
     `testPlans.perFeature`, and so on).
   - Skip work when `testPlans.skip` is true.
 - CLI exit codes: `0` success, `1` processing or input error, `2` unknown
   option. Do not write PDF to standard output.
+- When CLI `-f` is omitted and `-o` is a combined output file, infer the format
+  from a known extension (`.md`, `.adoc`, `.html`, `.pdf`). Reject an unknown
+  or missing output file extension and require `-f`. An explicit `-f` wins.
+  Standard output and per-feature output use `markdown` unless `-f` is set.
 - Keep output naming and option names the same across CLI and Maven plugin.
 - Tag filters use `TagFilter` in `core` and Cucumber tag expressions (`and`,
   `or`, `not`, parentheses) via `io.cucumber:tag-expressions`. CLI options are

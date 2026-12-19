@@ -12,6 +12,7 @@ import org.apache.maven.project.MavenProject;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -42,9 +43,12 @@ public class GenerateTestPlanMojo extends AbstractMojo {
 
     /**
      * Output format or a comma-separated list of formats: markdown, asciidoc,
-     * html or pdf. Each format writes a file with its own extension.
+     * html or pdf. Each format writes a file with its own extension. When not
+     * set, the format is inferred from a known fileName extension. An unknown
+     * fileName extension is an error. A fileName without an extension uses
+     * markdown.
      */
-    @Parameter(defaultValue = "markdown", property = "testPlans.format", required = true)
+    @Parameter(property = "testPlans.format")
     private String format;
 
     /**
@@ -99,7 +103,27 @@ public class GenerateTestPlanMojo extends AbstractMojo {
         }
 
         try {
-            List<OutputFormat> outputFormats = OutputFormat.parseList(format);
+            boolean inferFormat = format == null || format.trim().isEmpty();
+            OutputFormat inferredFormat = null;
+            List<OutputFormat> outputFormats;
+            if (inferFormat) {
+                if (perFeature) {
+                    outputFormats = Collections.singletonList(OutputFormat.MARKDOWN);
+                } else {
+                    inferredFormat = OutputFormat.fromFileName(fileName);
+                    if (inferredFormat != null) {
+                        outputFormats = Collections.singletonList(inferredFormat);
+                    } else if (OutputFormat.extensionOf(fileName) != null) {
+                        throw new IllegalArgumentException(
+                                "Cannot infer format from fileName '" + fileName
+                                        + "'. Specify a format with the format parameter.");
+                    } else {
+                        outputFormats = Collections.singletonList(OutputFormat.MARKDOWN);
+                    }
+                }
+            } else {
+                outputFormats = OutputFormat.parseList(format);
+            }
             OutputFormat parsedSourceFormat = OutputFormat.parse(sourceFormat);
             if (!parsedSourceFormat.isMarkup()) {
                 throw new IllegalArgumentException("Source format must be markdown or asciidoc.");
@@ -120,8 +144,10 @@ public class GenerateTestPlanMojo extends AbstractMojo {
                     getLog().info("Wrote " + written.size()
                             + " test plan file(s) to " + outputDirectory);
                 } else {
-                    Path outputFile = new File(outputDirectory,
-                            fileName + "." + outputFormat.getExtension()).toPath();
+                    Path outputFile = inferredFormat != null
+                            ? new File(outputDirectory, fileName).toPath()
+                            : new File(outputDirectory,
+                                    fileName + "." + outputFormat.getExtension()).toPath();
                     generator.write(featureFiles, outputFormat, documentTitle, parsedSourceFormat,
                             outputFile, tagFilter);
                     getLog().info("Wrote test plan with " + featureFiles.size()

@@ -62,6 +62,40 @@ public enum OutputFormat {
     }
 
     /**
+     * Returns the format for a file name with a known extension, ignoring case.
+     * Returns null when the file name has no known extension.
+     */
+    public static OutputFormat fromFileName(String fileName) {
+        if (fileName == null) {
+            return null;
+        }
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        for (OutputFormat format : values()) {
+            if (lower.endsWith("." + format.extension)) {
+                return format;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Returns the lower-case extension of a file name without the leading dot,
+     * or null when the file name has no extension.
+     */
+    public static String extensionOf(String fileName) {
+        if (fileName == null) {
+            return null;
+        }
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        int separator = Math.max(lower.lastIndexOf('/'), lower.lastIndexOf('\\'));
+        int dot = lower.lastIndexOf('.');
+        if (dot <= separator || dot == lower.length() - 1) {
+            return null;
+        }
+        return lower.substring(dot + 1);
+    }
+
+    /**
      * Parses a comma-separated list of format names or aliases, ignoring case.
      *
      * @throws IllegalArgumentException if any value is not a known format

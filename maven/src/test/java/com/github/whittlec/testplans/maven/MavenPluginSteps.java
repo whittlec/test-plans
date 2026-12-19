@@ -58,7 +58,7 @@ public class MavenPluginSteps {
         setField("features", new File(tempDir.toFile(), "src/test/resources"));
         setField("outputDirectory", new File(tempDir.toFile(), "target/test-plans"));
         setField("fileName", "test-plan");
-        setField("format", "markdown");
+        setField("format", null);
         setField("sourceFormat", "markdown");
         setField("title", null);
         setField("project", newProject("Demo Project", "demo"));

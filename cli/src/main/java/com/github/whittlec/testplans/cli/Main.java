@@ -97,7 +97,17 @@ public final class Main {
                 inputs.add(Paths.get("."));
             }
             if (formats.isEmpty()) {
-                formats.add(OutputFormat.MARKDOWN);
+                if (perFeature || output == null) {
+                    formats.add(OutputFormat.MARKDOWN);
+                } else {
+                    OutputFormat inferred = OutputFormat.fromFileName(output);
+                    if (inferred == null) {
+                        throw new IllegalArgumentException(
+                                "Cannot infer format from output file '" + output
+                                        + "'. Specify a format with -f or --format.");
+                    }
+                    formats.add(inferred);
+                }
             }
 
             List<Path> features = new ArrayList<>();
@@ -202,7 +212,8 @@ public final class Main {
         stream.println("  -i, --input <path>          Feature file or directory (repeatable; default: .)");
         stream.println("  -o, --output <file or dir>  Output file, or base path for several formats");
         stream.println("                              (default: standard output)");
-        stream.println("  -f, --format <format>       markdown, asciidoc, html or pdf; comma-separated list (default: markdown)");
+        stream.println("  -f, --format <format>       markdown, asciidoc, html or pdf; comma-separated list");
+        stream.println("                              (default: from output file extension; markdown for stdout or per-feature)");
         stream.println("  -s, --source-format <fmt>   Source for html or pdf: markdown or asciidoc (default: markdown)");
         stream.println("  -t, --title <title>         Document title (default: Test Plan)");
         stream.println("  -p, --per-feature           Write one file per feature into the output directory");

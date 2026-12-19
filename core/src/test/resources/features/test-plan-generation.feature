@@ -580,6 +580,22 @@ Feature: Generate a test plan from Gherkin feature files
     Then an error is reported
     And the error message mentions "Unknown format"
 
+  Scenario: Infer an output format from a file extension
+    When I parse the output format from file name "plan.adoc"
+    Then the parsed output format is "asciidoc"
+    When I parse the output format from file name "PLAN.HTML"
+    Then the parsed output format is "html"
+    When I parse the output format from file name "plan.pdf"
+    Then the parsed output format is "pdf"
+    When I parse the output format from file name "plan.md"
+    Then the parsed output format is "markdown"
+    When I parse the output format from file name "plan.txt"
+    Then no output format is inferred
+    When I get the output file extension of "plan.txt"
+    Then the output file extension is "txt"
+    When I get the output file extension of "folder/plan"
+    Then there is no output file extension
+
   Scenario: Find feature files in a directory
     Given a feature file "sub/first.feature" with content:
       """

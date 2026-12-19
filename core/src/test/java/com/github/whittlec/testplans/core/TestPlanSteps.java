@@ -22,7 +22,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -33,6 +35,8 @@ public class TestPlanSteps {
     private String testPlan;
     private Path outputFile;
     private Exception error;
+    private OutputFormat parsedFormat;
+    private String parsedExtension;
     private List<Path> foundFiles = new ArrayList<>();
 
     @After
@@ -226,6 +230,37 @@ public class TestPlanSteps {
         } catch (Exception e) {
             error = e;
         }
+    }
+
+    @When("I parse the output format from file name {string}")
+    public void parseFormatFromFileName(String fileName) {
+        parsedFormat = OutputFormat.fromFileName(fileName);
+    }
+
+    @Then("the parsed output format is {string}")
+    public void theParsedOutputFormatIs(String expected) {
+        assertNotNull(parsedFormat, "No output format was inferred");
+        assertEquals(expected, parsedFormat.name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    @Then("no output format is inferred")
+    public void noOutputFormatIsInferred() {
+        assertNull(parsedFormat, "Expected no output format to be inferred");
+    }
+
+    @When("I get the output file extension of {string}")
+    public void getOutputFileExtension(String fileName) {
+        parsedExtension = OutputFormat.extensionOf(fileName);
+    }
+
+    @Then("the output file extension is {string}")
+    public void theOutputFileExtensionIs(String expected) {
+        assertEquals(expected, parsedExtension);
+    }
+
+    @Then("there is no output file extension")
+    public void thereIsNoOutputFileExtension() {
+        assertNull(parsedExtension, "Expected no output file extension");
     }
 
     @When("I search for feature files in the temporary directory")

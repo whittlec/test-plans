@@ -89,6 +89,55 @@ Feature: Generate test plans with the Maven plugin
     And the file "${tmp}/docs/plan.adoc" contains "== Login"
     And the file "${tmp}/docs/plan.adoc" contains "* *Given* the system is running"
 
+  Scenario: Infer the AsciiDoc format from the fileName extension
+    Given the plugin parameter "fileName" is set to "plan.adoc"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/plan.adoc" contains "= Demo Project"
+    And the file "${tmp}/target/test-plans/plan.adoc" contains "== Login"
+    And the file "${tmp}/target/test-plans/plan.adoc" contains "* *Given* the system is running"
+    And the file "${tmp}/target/test-plans/plan.adoc.adoc" does not exist
+
+  Scenario: Infer the HTML format from the fileName extension
+    Given the plugin parameter "fileName" is set to "plan.html"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/plan.html" starts with "<!DOCTYPE html>"
+    And the file "${tmp}/target/test-plans/plan.html" contains "<h1>Demo Project</h1>"
+    And the file "${tmp}/target/test-plans/plan.html" contains "<strong>Given</strong> the system is running"
+
+  Scenario: Infer the PDF format from the fileName extension
+    Given the plugin parameter "fileName" is set to "plan.pdf"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/plan.pdf" starts with "%PDF-"
+    And the PDF file "${tmp}/target/test-plans/plan.pdf" contains text "Demo Project"
+    And the PDF file "${tmp}/target/test-plans/plan.pdf" contains text "Login"
+
+  Scenario: Reject an unknown fileName extension
+    Given the plugin parameter "fileName" is set to "plan.txt"
+    When I run the plugin goal
+    Then the plugin fails with an error
+    And the error message mentions "Specify a format"
+    And the file "${tmp}/target/test-plans/plan.txt.md" does not exist
+    And the file "${tmp}/target/test-plans/plan.txt" does not exist
+
+  Scenario: Prefer an explicit format over the fileName extension
+    Given the plugin parameter "format" is set to "markdown"
+    And the plugin parameter "fileName" is set to "plan.adoc"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/plan.adoc.md" starts with "# Demo Project"
+    And the file "${tmp}/target/test-plans/plan.adoc.md" contains "## Login"
+
+  Scenario: Do not infer format from fileName with per-feature output
+    Given the plugin parameter "perFeature" is set to "true"
+    And the plugin parameter "fileName" is set to "plan.adoc"
+    When I run the plugin goal
+    Then the plugin succeeds
+    And the file "${tmp}/target/test-plans/login.md" starts with "# Login"
+    And the file "${tmp}/target/test-plans/plan.adoc" does not exist
+
   Scenario: Use the Maven project name as the test plan title
     Given the Maven project has name "Payment Service Tests" and artifactId "payment-service"
     When I run the plugin goal

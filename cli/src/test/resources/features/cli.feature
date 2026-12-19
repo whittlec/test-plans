@@ -26,13 +26,45 @@ Feature: Generate test plans from the command line
     When I run the CLI with arguments:
       | -i | ${tmp}/login.feature |
       | -o | ${tmp}/out/plan.adoc |
-      | -f | asciidoc |
     Then the exit code is 0
     And the file "${tmp}/out/plan.adoc" contains "= Test Plan"
     And the file "${tmp}/out/plan.adoc" contains "== Contents"
     And the file "${tmp}/out/plan.adoc" contains "* <<feature-1,Login>>"
     And the file "${tmp}/out/plan.adoc" contains "== Login"
     And the file "${tmp}/out/plan.adoc" contains "* *Given* the system is running"
+
+  Scenario: Reject an unknown output file extension
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -o | ${tmp}/plan.txt |
+    Then the exit code is 1
+    And standard error contains "Specify a format"
+    And the file "${tmp}/plan.txt" does not exist
+
+  Scenario: Reject an output file without an extension
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -o | ${tmp}/plan |
+    Then the exit code is 1
+    And standard error contains "Specify a format"
+    And the file "${tmp}/plan" does not exist
+
+  Scenario: Prefer an explicit format over the output file extension
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -o | ${tmp}/plan.adoc |
+      | -f | markdown |
+    Then the exit code is 0
+    And the file "${tmp}/plan.adoc" starts with "# Test Plan"
+    And the file "${tmp}/plan.adoc" contains "## Login"
+
+  Scenario: Do not infer format from a per-feature output directory
+    When I run the CLI with arguments:
+      | -i | ${tmp}/login.feature |
+      | -o | ${tmp}/plans.adoc |
+      | --per-feature | |
+    Then the exit code is 0
+    And the file "${tmp}/plans.adoc/login.md" starts with "# Login"
 
   Scenario: Include backgrounds and rules in an AsciiDoc test plan
     Given a feature file "rules.feature" containing:
@@ -245,7 +277,6 @@ Feature: Generate test plans from the command line
     When I run the CLI with arguments:
       | -i | ${tmp}/login.feature |
       | -o | ${tmp}/plan.html |
-      | -f | html |
     Then the exit code is 0
     And the file "${tmp}/plan.html" starts with "<!DOCTYPE html>"
     And the file "${tmp}/plan.html" contains "<h1>Test Plan</h1>"
@@ -270,7 +301,6 @@ Feature: Generate test plans from the command line
     When I run the CLI with arguments:
       | -i | ${tmp}/login.feature |
       | -o | ${tmp}/plan.pdf |
-      | -f | pdf |
     Then the exit code is 0
     And the file "${tmp}/plan.pdf" starts with "%PDF-"
     And the PDF file "${tmp}/plan.pdf" contains text "Test Plan"
@@ -460,5 +490,6 @@ Feature: Generate test plans from the command line
     When I run the CLI with arguments:
       | -i | ${tmp}/login.feature |
       | -o | ${tmp} |
+      | -f | markdown |
     Then the exit code is 1
     And standard error contains "Error: cannot write output"
