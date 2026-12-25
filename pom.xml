@@ -42,7 +42,7 @@
         <cucumber.version>7.15.0</cucumber.version>
         <gherkin.version>26.2.0</gherkin.version>
         <tag.expressions.version>6.0.0</tag.expressions.version>
-        <commonmark.version>0.21.0</commonmark.version>
+        <commonmark.version>0.33.0</commonmark.version>
         <asciidoctorj.version>2.5.13</asciidoctorj.version>
         <openhtmltopdf.version>1.0.10</openhtmltopdf.version>
         <jsoup.version>1.18.3</jsoup.version>
