@@ -44,7 +44,7 @@
         <commonmark.version>0.21.0</commonmark.version>
         <asciidoctorj.version>2.5.13</asciidoctorj.version>
         <openhtmltopdf.version>1.0.10</openhtmltopdf.version>
-        <jsoup.version>1.18.3</jsoup.version>
+        <jsoup.version>1.24.1</jsoup.version>
         <exec.maven.plugin.version>3.5.0</exec.maven.plugin.version>
         <dependency.plugin.version>3.11.0</dependency.plugin.version>
         <maven.version>3.9.9</maven.version>
